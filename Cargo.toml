@@ -4,9 +4,13 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-macroquad = "0.4"
+macroquad = { version = "0.4", features = ["audio"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[dev-dependencies]
+# The WAV decoder macroquad's audio uses; tests check our generated sounds decode with it.
+audrey = { version = "0.3", default-features = false, features = ["wav"] }
 
 # Debug builds of the game run fine, but optimizing dependencies keeps
 # macroquad's rendering snappy without slowing down our own compile times.

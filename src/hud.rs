@@ -6,6 +6,7 @@
 use macroquad::prelude::*;
 
 use crate::game::{Game, Phase};
+use crate::save::SaveData;
 use crate::theme::Scene;
 use crate::tuning::*;
 
@@ -24,11 +25,17 @@ fn centered_text(text: &str, center_x: f32, y: f32, size: f32, color: Color) {
     outlined_text(text, center_x - width / 2.0, y, size, color);
 }
 
-pub fn draw_hud(game: &Game, area_top_left: Vec2, scale: f32) {
+/// `new_best`: the level just completed beat its coin record (shown on the level
+/// complete screen).
+pub fn draw_hud(game: &Game, area_top_left: Vec2, scale: f32, save: &SaveData, new_best: bool) {
     let area_size = vec2(VIEW_WIDTH, VIEW_HEIGHT) * scale;
     let center_x = area_top_left.x + area_size.x / 2.0;
     let small = 8.0 * scale;
     let big = 16.0 * scale;
+
+    if save.muted {
+        outlined_text("Muted (M)", area_top_left.x + 6.0 * scale, area_top_left.y + area_size.y - 6.0 * scale, small * 0.8, COLOR_DUST);
+    }
 
     match game.phase {
         Phase::Title { selected } => {
@@ -44,12 +51,17 @@ pub fn draw_hud(game: &Game, area_top_left: Vec2, scale: f32) {
             centered_text(&pick, center_x, y(0.52), small * 1.2, WHITE);
             let accent = Scene::for_level(selected).palette().top_light;
             centered_text(&game.level().name, center_x, y(0.52) + big * 1.1, big, accent);
+            // Your record on this level, once you've finished it.
+            if let Some(record) = save.record(&game.level().name).filter(|r| r.cleared) {
+                let line = format!("Cleared     Best: {} / {} coins", record.best_coins, game.level().coins.len());
+                centered_text(&line, center_x, y(0.52) + big * 1.1 + small * 1.6, small, COLOR_FLAG_ACTIVE);
+            }
 
             // Blink the prompt: on for a second, off for a third of one.
             if game.fx.tick % 80 < 60 {
                 centered_text("Press jump to start", center_x, y(0.8), small * 1.2, WHITE);
             }
-            let hint = "Arrows / WASD: move     Space: jump     Esc: back here     F1: debug";
+            let hint = "Arrows / WASD: move     Space: jump     Esc: back here     M: mute     F1: debug";
             centered_text(hint, center_x, y(0.94), small * 0.8, COLOR_DUST);
             return;
         }
@@ -58,7 +70,7 @@ pub fn draw_hud(game: &Game, area_top_left: Vec2, scale: f32) {
             centered_text("You win!", center_x, y, big * 1.5, COLOR_COIN_LIGHT);
             let coins = format!("Coins collected: {} / {}", game.coins_banked, game.coins_banked_possible);
             centered_text(&coins, center_x, y + big * 1.2, small * 1.2, WHITE);
-            centered_text("Press jump to play again", center_x, y + big * 2.4, small, COLOR_DUST);
+            centered_text("Press jump to continue", center_x, y + big * 2.4, small, COLOR_DUST);
             return;
         }
         Phase::LevelComplete { .. } => {
@@ -66,6 +78,9 @@ pub fn draw_hud(game: &Game, area_top_left: Vec2, scale: f32) {
             centered_text("Level complete!", center_x, y, big, COLOR_EXIT_LIGHT);
             let coins = format!("Coins {} / {}", game.coins_collected(), game.coins_taken.len());
             centered_text(&coins, center_x, y + big, small * 1.2, COLOR_COIN_LIGHT);
+            if new_best {
+                centered_text("New best!", center_x, y + big * 1.8, small * 1.2, COLOR_FLAG_ACTIVE);
+            }
         }
         _ => {}
     }

@@ -18,6 +18,7 @@ Run tests with `cargo test`.
 | Esc                   | Back to the start screen                |
 | R                     | Reload levels from disk, restart this one |
 | F2 / F3               | Previous / next level (for testing)     |
+| M                     | Mute / unmute sound                     |
 | F1                    | Toggle debug overlay                    |
 
 ## Levels
@@ -53,6 +54,26 @@ file that's been edited in LDtk unless you pass `--force`. See the top of the sc
 by trying runs and jumps from everywhere the player can stand, using the real player
 physics (see `src/reachability.rs`). It ignores enemies and assumes you can wait for
 moving platforms, so it catches impossible jumps rather than judging difficulty.
+
+## Sound
+
+All sound effects and the three scene tunes are synthesized in code at startup
+(`src/synth.rs`): no audio files. On Linux this needs ALSA (`libasound`), which nearly
+every desktop has (Gentoo: `media-libs/alsa-lib`). If no sound device can be opened, the
+game runs silently. Volumes are `SFX_VOLUME` and `MUSIC_VOLUME` in `src/tuning.rs`.
+
+## Saves
+
+Progress saves automatically when you finish a level: which levels you've cleared, your
+best coin count on each, and whether sound is muted. The start screen shows your record
+for each level and opens on the first one you haven't cleared. The save file is:
+
+- Linux: `~/.local/share/platformer/save.json` (or `$XDG_DATA_HOME/platformer/`)
+- Windows: `%APPDATA%\platformer\save.json`
+- macOS: `~/Library/Application Support/platformer/save.json`
+
+Delete it to start over. Records are kept by level name, so renaming a level in LDtk
+starts that level's record fresh.
 
 ## Tuning
 
