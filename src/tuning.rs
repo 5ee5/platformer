@@ -1,7 +1,8 @@
 //! Every gameplay number lives here so it can be tuned in one place, along with the
-//! main knobs for visual effects and the color palette. (Pixel-level drawing details,
+//! main knobs for visual effects and the colors that are the same in every scene.
+//! Scene colors (sky, background, tiles) are in theme.rs. Pixel-level drawing details,
 //! like where the eyes sit or how tall the background hills are, live next to the code
-//! that draws them in render.rs, background.rs and effects.rs.)
+//! that draws them in render.rs, background.rs and effects.rs.
 //!
 //! Units:
 //! - Distances are in world pixels. One tile is 16 px.
@@ -235,26 +236,8 @@ pub const BLINK_FRAMES: u64 = 7;
 // Colors
 // ---------------------------------------------------------------------------
 
-/// Sky gradient, from the top of the screen to the horizon.
-pub const COLOR_SKY_TOP: Color = Color::new(0.07, 0.07, 0.18, 1.0);
-pub const COLOR_SKY_MID: Color = Color::new(0.22, 0.15, 0.36, 1.0);
-pub const COLOR_SKY_HORIZON: Color = Color::new(0.66, 0.36, 0.46, 1.0);
-pub const COLOR_STAR: Color = Color::new(0.92, 0.88, 1.0, 1.0);
-pub const COLOR_MOON: Color = Color::new(0.98, 0.88, 0.72, 1.0);
-/// Background silhouettes, farthest to nearest. Farther = closer to the sky color.
-pub const COLOR_HILLS_FAR: Color = Color::new(0.33, 0.22, 0.42, 1.0);
-pub const COLOR_PILLARS_MID: Color = Color::new(0.20, 0.15, 0.31, 1.0);
-pub const COLOR_HILLS_NEAR: Color = Color::new(0.12, 0.10, 0.21, 1.0);
-
-/// Level tiles: the main stone color, a darker shade for tiles buried inside walls,
-/// the moss on walkable top surfaces (plus its highlight), and edge shading.
-pub const COLOR_TILE: Color = Color::new(0.24, 0.29, 0.42, 1.0);
-pub const COLOR_TILE_DEEP: Color = Color::new(0.18, 0.22, 0.33, 1.0);
-pub const COLOR_TILE_SPECK: Color = Color::new(0.30, 0.36, 0.50, 1.0);
-pub const COLOR_TILE_LIGHT_EDGE: Color = Color::new(0.33, 0.39, 0.54, 1.0);
-pub const COLOR_TILE_SHADOW: Color = Color::new(0.13, 0.15, 0.25, 1.0);
-pub const COLOR_MOSS: Color = Color::new(0.37, 0.68, 0.54, 1.0);
-pub const COLOR_MOSS_LIGHT: Color = Color::new(0.61, 0.88, 0.69, 1.0);
+// The sky, background and tile colors depend on the scene (one per 10 levels) and
+// live in theme.rs. The colors here are the same in every scene.
 
 /// Characters. The outline is a dark border that keeps them readable on any background.
 pub const COLOR_OUTLINE: Color = Color::new(0.08, 0.06, 0.12, 1.0);
