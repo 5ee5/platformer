@@ -121,6 +121,13 @@ impl Tilemap {
         }
     }
 
+    /// Does a box overlap any solid tile?
+    pub fn overlaps_solid(&self, pos: Vec2, size: Vec2) -> bool {
+        let (left, right) = tile_span(pos.x, pos.x + size.x);
+        let (top, bottom) = tile_span(pos.y, pos.y + size.y);
+        (top..=bottom).any(|ty| (left..=right).any(|tx| self.is_solid(tx, ty)))
+    }
+
     /// Does a box touch the deadly part of any hazard tile?
     pub fn touches_hazard(&self, pos: Vec2, size: Vec2) -> bool {
         let (left, right) = tile_span(pos.x, pos.x + size.x);

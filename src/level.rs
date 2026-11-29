@@ -272,6 +272,51 @@ mod tests {
         }
     }
 
+    /// A player riding any moving platform must be able to stay on it, wherever on it
+    /// they stand: at either edge, overhanging by nearly their whole width, or in the
+    /// middle. Played out with the real physics over a full trip there and back. This
+    /// catches, for example, a rising elevator that stops flush against a ledge: someone
+    /// at its front edge hits the ledge's underside on the way up and is left behind.
+    #[test]
+    fn riders_can_stay_on_every_moving_platform() {
+        use crate::input::Input;
+        use crate::platform::Platform;
+        use crate::player::Player;
+        for level in world() {
+            for (i, def) in level.platforms.iter().enumerate() {
+                let trip = (def.end - def.start).length() / (PLATFORM_SPEED * DT);
+                let cycle = 2 * (trip.ceil() as u32 + PLATFORM_PAUSE_FRAMES) + 4;
+                let overhang = PLAYER_W - 1.0;
+                for x in [def.start.x - overhang, def.start.x + (def.size.x - PLAYER_W) / 2.0, def.start.x + def.size.x - 1.0] {
+                    let mut platforms: Vec<Platform> = level.platforms.iter().map(Platform::new).collect();
+                    let mut p = Player::new(vec2(x, def.start.y - PLAYER_H));
+                    let start_tile = |v: f32| (v / TILE_SIZE).floor() as i32;
+                    let blocked = (start_tile(x)..=start_tile(x + PLAYER_W - 0.01))
+                        .any(|tx| (start_tile(p.pos.y)..=start_tile(p.pos.y + PLAYER_H - 0.01)).any(|ty| level.map.tile(tx, ty) != Tile::Empty));
+                    if blocked {
+                        continue; // a wall is there: nobody can stand overhanging into it
+                    }
+                    // Land on it first (as you would have by the time it sets off).
+                    p.update(&Input::default(), &level.map, &platforms, DT);
+                    for tick in 0..cycle {
+                        for pl in &mut platforms {
+                            pl.update(DT);
+                        }
+                        p.update(&Input::default(), &level.map, &platforms, DT);
+                        assert!(
+                            p.grounded && !level.map.touches_hazard(p.pos, p.size()),
+                            "{}: a rider at x = {x} on platform {i} (starting at {}) {} on tick {tick}, at {}",
+                            level.name,
+                            def.start,
+                            if p.grounded { "touched a hazard" } else { "fell off" },
+                            p.pos
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     // --- Hand-written projects for the format details and error cases. ---
 
     fn project(layers: &str) -> String {
