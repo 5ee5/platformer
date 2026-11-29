@@ -117,3 +117,5 @@ pub const COLOR_DEBUG_BOX: Color = Color::new(0.2, 1.0, 0.4, 1.0);
 pub const COLOR_DEBUG_TILE: Color = Color::new(0.3, 0.7, 1.0, 0.8);
 /// Debug overlay: the side of the player that touched a tile this frame.
 pub const COLOR_DEBUG_CONTACT: Color = Color::new(1.0, 0.25, 0.25, 1.0);
+/// Debug overlay: spawn points loaded from the level file.
+pub const COLOR_DEBUG_SPAWN: Color = Color::new(1.0, 0.4, 1.0, 1.0);

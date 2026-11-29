@@ -14,7 +14,21 @@ Run tests with `cargo test`.
 |-----------------------|----------------------|
 | A / D or ← / →        | Move                 |
 | Space / Z / W / ↑     | Jump (hold = higher) |
+| R                     | Reload level / restart |
 | F1                    | Toggle debug overlay |
+
+## Levels
+
+Levels are [LDtk](https://ldtk.io) projects, loaded at runtime from `assets/levels/test.ldtk`
+(relative to the directory you run from). Edit in LDtk, save, and press R in game.
+
+The loader reads the first level in the project and expects:
+
+- an IntGrid layer named `Collision` with a 16 px grid; any non-zero value is solid
+- one `PlayerStart` entity and any number of `Enemy` entities (on any layer)
+- "Save levels to separate files" turned off
+
+Outside the level, the left, right and top edges count as solid. Falling off the bottom respawns you.
 
 ## Tuning
 

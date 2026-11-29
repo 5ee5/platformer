@@ -2,8 +2,8 @@
 
 use macroquad::prelude::*;
 
-use crate::collision::Tilemap;
 use crate::input::Input;
+use crate::level::Level;
 use crate::player::Player;
 use crate::tuning::*;
 
@@ -11,7 +11,9 @@ use crate::tuning::*;
 ///
 /// Boxes are drawn at the true physics position (not the interpolated render
 /// position), because that's what collision actually used.
-pub fn draw_world(player: &Player, map: &Tilemap) {
+pub fn draw_world(player: &Player, level: &Level) {
+    let map = &level.map;
+
     // Outline the solid tiles in a small window around the player.
     let center_tx = ((player.pos.x + PLAYER_W / 2.0) / TILE_SIZE).floor() as i32;
     let center_ty = ((player.pos.y + PLAYER_H / 2.0) / TILE_SIZE).floor() as i32;
@@ -22,6 +24,13 @@ pub fn draw_world(player: &Player, map: &Tilemap) {
                 draw_rectangle_lines(x, y, TILE_SIZE, TILE_SIZE, 1.0, COLOR_DEBUG_TILE);
             }
         }
+    }
+
+    // Spawn points from the level file: small crosses at the "feet" position.
+    let spawns = std::iter::once(level.player_spawn).chain(level.enemy_spawns.iter().copied());
+    for p in spawns {
+        draw_line(p.x - 3.0, p.y - 3.0, p.x + 3.0, p.y + 3.0, 1.0, COLOR_DEBUG_SPAWN);
+        draw_line(p.x - 3.0, p.y + 3.0, p.x + 3.0, p.y - 3.0, 1.0, COLOR_DEBUG_SPAWN);
     }
 
     let (x, y, w, h) = (player.pos.x, player.pos.y, PLAYER_W, PLAYER_H);

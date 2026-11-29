@@ -37,6 +37,11 @@ impl Player {
         }
     }
 
+    /// Spawn with the bottom-center of the collision box at `feet` (how levels store spawns).
+    pub fn spawn_at_feet(feet: Vec2) -> Self {
+        Player::new(feet - vec2(PLAYER_W / 2.0, PLAYER_H))
+    }
+
     pub fn size(&self) -> Vec2 {
         vec2(PLAYER_W, PLAYER_H)
     }

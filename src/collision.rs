@@ -26,7 +26,8 @@ impl Tilemap {
     }
 
     /// Build a map from rows of text: '#' is solid, anything else is empty.
-    /// All rows must be the same length.
+    /// All rows must be the same length. Used by tests; real levels come from LDtk.
+    #[cfg(test)]
     pub fn from_ascii(rows: &[&str]) -> Self {
         let width = rows.first().map_or(0, |r| r.chars().count());
         let mut map = Tilemap::new(width, rows.len());

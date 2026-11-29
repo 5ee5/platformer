@@ -1,6 +1,7 @@
 mod collision;
 mod debug;
 mod input;
+mod level;
 mod player;
 mod tuning;
 
@@ -8,8 +9,13 @@ use macroquad::prelude::*;
 
 use collision::Tilemap;
 use input::Input;
+use level::Level;
 use player::Player;
 use tuning::*;
+
+/// Loaded at runtime (relative to the directory you run from), so you can edit the
+/// level in LDtk and press R to reload without recompiling.
+const LEVEL_PATH: &str = "assets/levels/test.ldtk";
 
 fn window_conf() -> Conf {
     Conf {
@@ -20,24 +26,26 @@ fn window_conf() -> Conf {
     }
 }
 
-/// TEMPORARY (stage 3): hardcoded test level. Stage 4 replaces it with an LDtk file.
-/// 20×11 tiles, so it fits on screen until the camera follows the player (stage 5).
-fn stage3_level() -> (Tilemap, Vec2) {
-    let map = Tilemap::from_ascii(&[
-        "####################",
-        "#..................#",
-        "#..................#",
-        "#..................#",
-        "#..................#",
-        "#..........#####...#", // floating platform: ledge to walk off, ceiling to bonk
-        "#..................#",
-        "#......#...........#", // 3-tile wall (col 7), one tile thick
-        "#......#....########", // roof of a 1-tile-high corridor
-        "#......#...........#",
-        "####.####..#########", // floor with a 1-tile and a 2-tile gap
-    ]);
-    let spawn = vec2(2.0 * TILE_SIZE + 2.0, 10.0 * TILE_SIZE - PLAYER_H);
-    (map, spawn)
+/// Everything that gets reset when the level restarts.
+struct Game {
+    level: Level,
+    player: Player,
+}
+
+impl Game {
+    fn new(level: Level) -> Self {
+        let player = Player::spawn_at_feet(level.player_spawn);
+        Game { level, player }
+    }
+
+    fn step(&mut self, input: &Input) {
+        self.player.update(input, &self.level.map, DT);
+
+        // Fell out the bottom of the level.
+        if self.player.pos.y > self.level.map.pixel_size().y {
+            self.player = Player::spawn_at_feet(self.level.player_spawn);
+        }
+    }
 }
 
 /// Snapshot the keyboard into an `Input`. `jump_pressed` is filled in by the caller
@@ -78,12 +86,30 @@ fn draw_tilemap(map: &Tilemap) {
     }
 }
 
+/// Shown when the level can't be loaded at startup: there's nothing to play, so just
+/// display the error until the window is closed.
+async fn show_fatal_error(message: &str) -> ! {
+    eprintln!("error: {message}");
+    loop {
+        clear_background(COLOR_BACKGROUND);
+        draw_text("Couldn't load the level:", 20.0, 40.0, 28.0, WHITE);
+        draw_text(message, 20.0, 76.0, 20.0, COLOR_DEBUG_CONTACT);
+        draw_text("Run from the project root, e.g. `cargo run --release`.", 20.0, 110.0, 20.0, GRAY);
+        next_frame().await;
+    }
+}
+
 #[macroquad::main(window_conf)]
 async fn main() {
-    let (map, spawn) = stage3_level();
-    let mut player = Player::new(spawn);
+    let mut game = match level::load_ldtk_file(LEVEL_PATH) {
+        Ok(level) => Game::new(level),
+        Err(e) => show_fatal_error(&e).await,
+    };
     let mut show_debug = false;
     let mut accumulator = 0.0;
+    // An error from pressing R (e.g. a typo while editing the level) and when it was
+    // shown. We keep playing the old level and display the message for a few seconds.
+    let mut reload_error: Option<(String, f64)> = None;
 
     // Key-press edges are reported once per *rendered* frame, but a frame may run zero
     // or several physics ticks. Latch the press here and let exactly one tick consume
@@ -96,6 +122,18 @@ async fn main() {
         if is_key_pressed(KeyCode::F1) {
             show_debug = !show_debug;
         }
+        if is_key_pressed(KeyCode::R) {
+            match level::load_ldtk_file(LEVEL_PATH) {
+                Ok(level) => {
+                    game = Game::new(level);
+                    reload_error = None;
+                }
+                Err(e) => {
+                    eprintln!("reload failed: {e}");
+                    reload_error = Some((e, get_time()));
+                }
+            }
+        }
         jump_latched |= jump_pressed_this_frame();
 
         // Fixed timestep: run as many whole physics ticks as real time allows.
@@ -106,13 +144,8 @@ async fn main() {
             input.jump_pressed = jump_latched;
             jump_latched = false;
 
-            player.update(&input, &map, DT);
+            game.step(&input);
             last_input = input;
-
-            // Fell out the bottom of the level.
-            if player.pos.y > map.pixel_size().y {
-                player = Player::new(spawn);
-            }
 
             accumulator -= DT;
             steps += 1;
@@ -126,20 +159,27 @@ async fn main() {
         // Render between the last two physics states so motion stays smooth when the
         // monitor refresh rate isn't a multiple of PHYSICS_HZ.
         let alpha = accumulator / DT;
+        let player = &game.player;
         let player_draw_pos = player.prev_pos.lerp(player.pos, alpha);
 
         clear_background(COLOR_BACKGROUND);
 
-        set_camera(&world_camera(map.pixel_size() / 2.0));
-        draw_tilemap(&map);
+        // TEMPORARY (stage 4): camera snaps to the player. Stage 5 adds smoothing.
+        set_camera(&world_camera(player_draw_pos + player.size() / 2.0));
+        draw_tilemap(&game.level.map);
         draw_rectangle(player_draw_pos.x, player_draw_pos.y, PLAYER_W, PLAYER_H, COLOR_PLAYER);
         if show_debug {
-            debug::draw_world(&player, &map);
+            debug::draw_world(player, &game.level);
         }
 
         set_default_camera();
         if show_debug {
-            debug::draw_text_panel(&player, &last_input);
+            debug::draw_text_panel(player, &last_input);
+        }
+        if let Some((message, shown_at)) = &reload_error {
+            if get_time() - shown_at < 5.0 {
+                draw_text(&format!("Reload failed: {message}"), 16.0, screen_height() - 16.0, 20.0, COLOR_DEBUG_CONTACT);
+            }
         }
 
         next_frame().await;
