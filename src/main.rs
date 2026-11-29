@@ -80,7 +80,7 @@ fn draw_world(game: &Game, target: &RenderTarget, alpha: f32, show_debug: bool) 
     let tick = game.fx.tick;
     let scene = Scene::for_level(game.level_index);
     background::draw_background(scene, view_top_left, level.map.pixel_size(), tick);
-    render::draw_level(&level.map, view_top_left, scene.palette());
+    render::draw_level(&level.map, view_top_left, scene.palette(), tick);
     render::draw_exit(level.exit, tick);
     for (i, &flag) in level.checkpoints.iter().enumerate() {
         render::draw_checkpoint(flag, game.active_checkpoint == Some(i), tick);

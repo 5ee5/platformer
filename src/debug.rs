@@ -27,10 +27,11 @@ pub fn draw_world(game: &Game) {
         for tx in center_tx - 2..=center_tx + 2 {
             match map.tile(tx, ty) {
                 Tile::Solid => box_lines(vec2(tx as f32, ty as f32) * TILE_SIZE, vec2(TILE_SIZE, TILE_SIZE), COLOR_DEBUG_TILE),
-                // Spikes: just the deadly part.
-                Tile::Spikes => {
-                    let (pos, size) = map.spike_hitbox(tx, ty);
-                    box_lines(pos, size, COLOR_DEBUG_CONTACT);
+                // Hazards: just the deadly part.
+                Tile::Spikes | Tile::Lava => {
+                    if let Some((pos, size)) = map.hazard_hitbox(tx, ty) {
+                        box_lines(pos, size, COLOR_DEBUG_CONTACT);
+                    }
                 }
                 Tile::Empty => {}
             }
