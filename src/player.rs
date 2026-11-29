@@ -1,5 +1,6 @@
-use macroquad::math::Vec2;
+use macroquad::math::{vec2, Vec2};
 
+use crate::collision::{move_and_collide, Contacts, Tilemap};
 use crate::input::Input;
 use crate::tuning::*;
 
@@ -18,6 +19,8 @@ pub struct Player {
     /// True from the moment of a jump until we either release jump (cutting the jump
     /// short) or start falling. Makes sure the cut happens at most once per jump.
     pub jump_cut_available: bool,
+    /// Which sides touched a solid tile on the last tick (for the debug overlay).
+    pub contacts: Contacts,
 }
 
 impl Player {
@@ -30,31 +33,33 @@ impl Player {
             coyote_timer: 0,
             jump_buffer_timer: 0,
             jump_cut_available: false,
+            contacts: Contacts::default(),
         }
     }
 
+    pub fn size(&self) -> Vec2 {
+        vec2(PLAYER_W, PLAYER_H)
+    }
+
     /// Advance the player by one physics tick.
-    pub fn update(&mut self, input: &Input, dt: f32) {
+    pub fn update(&mut self, input: &Input, map: &Tilemap, dt: f32) {
         self.prev_pos = self.pos;
 
         self.update_horizontal(input, dt);
         self.update_jump(input);
         self.update_vertical(input, dt);
 
-        self.pos += self.vel * dt;
-
-        // TEMPORARY (stage 1): flat floor and arena walls. Replaced by tile collision in stage 3.
-        if self.pos.y + PLAYER_H >= TEMP_GROUND_Y {
-            self.pos.y = TEMP_GROUND_Y - PLAYER_H;
-            self.vel.y = 0.0;
-            self.grounded = true;
-        } else {
-            self.grounded = false;
-        }
-        if self.pos.x < 0.0 || self.pos.x + PLAYER_W > TEMP_ARENA_W {
-            self.pos.x = self.pos.x.clamp(0.0, TEMP_ARENA_W - PLAYER_W);
+        let (new_pos, contacts) = move_and_collide(map, self.pos, self.size(), self.vel * dt);
+        self.pos = new_pos;
+        self.contacts = contacts;
+        if contacts.left || contacts.right {
             self.vel.x = 0.0;
         }
+        if contacts.top || contacts.bottom {
+            // Bonking the ceiling kills upward speed instantly, so you don't "stick" to it.
+            self.vel.y = 0.0;
+        }
+        self.grounded = contacts.bottom;
 
         if self.grounded {
             self.coyote_timer = COYOTE_FRAMES;
@@ -138,38 +143,41 @@ fn approach(current: f32, target: f32, max_delta: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use macroquad::math::vec2;
 
     const RIGHT: Input = Input { left: false, right: true, jump_held: false, jump_pressed: false };
     const NONE: Input = Input { left: false, right: false, jump_held: false, jump_pressed: false };
     const PRESS: Input = Input { left: false, right: false, jump_held: true, jump_pressed: true };
     const HOLD: Input = Input { left: false, right: false, jump_held: true, jump_pressed: false };
 
-    /// A player standing on the temporary floor in the middle of the arena.
-    fn grounded_player() -> Player {
-        let mut p = Player::new(vec2(100.0, TEMP_GROUND_Y - PLAYER_H));
-        p.update(&NONE, DT);
-        assert!(p.grounded);
-        p
+    /// Wide open room, 20 tiles tall, floor along the bottom row.
+    fn open_room() -> Tilemap {
+        let mut rows = vec![".".repeat(30); 19];
+        rows.push("#".repeat(30));
+        let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+        Tilemap::from_ascii(&rows)
     }
 
-    /// A player that has just left the ground without jumping, as if it had walked off
-    /// a ledge on the previous tick. High enough up that it won't land for a while.
-    fn just_walked_off_ledge() -> Player {
-        let mut p = grounded_player();
-        p.pos.y = 40.0;
-        p.grounded = false;
+    fn floor_y(map: &Tilemap) -> f32 {
+        (map.height - 1) as f32 * TILE_SIZE - PLAYER_H
+    }
+
+    /// A player standing on the floor of `open_room()`.
+    fn grounded_player(map: &Tilemap) -> Player {
+        let mut p = Player::new(vec2(100.0, floor_y(map)));
+        p.update(&NONE, map, DT);
+        assert!(p.grounded);
         p
     }
 
     /// Run a jump: `PRESS` for one tick, then `HOLD` for `hold_ticks`, then release.
     /// Returns the highest point reached (smallest y).
     fn jump_apex(hold_ticks: usize) -> f32 {
-        let mut p = grounded_player();
-        p.update(&PRESS, DT);
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        p.update(&PRESS, &map, DT);
         let mut min_y = p.pos.y;
         for i in 0..200 {
-            p.update(if i < hold_ticks { &HOLD } else { &NONE }, DT);
+            p.update(if i < hold_ticks { &HOLD } else { &NONE }, &map, DT);
             min_y = min_y.min(p.pos.y);
         }
         assert!(p.grounded);
@@ -178,9 +186,10 @@ mod tests {
 
     #[test]
     fn accelerates_to_max_speed_without_overshoot() {
-        let mut p = grounded_player();
+        let map = open_room();
+        let mut p = grounded_player(&map);
         for _ in 0..60 {
-            p.update(&RIGHT, DT);
+            p.update(&RIGHT, &map, DT);
             assert!(p.vel.x <= MAX_RUN_SPEED);
         }
         assert_eq!(p.vel.x, MAX_RUN_SPEED);
@@ -188,30 +197,44 @@ mod tests {
 
     #[test]
     fn acceleration_is_gradual() {
-        let mut p = grounded_player();
-        p.update(&RIGHT, DT);
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        p.update(&RIGHT, &map, DT);
         assert!(p.vel.x > 0.0 && p.vel.x < MAX_RUN_SPEED);
     }
 
     #[test]
     fn decelerates_to_exactly_zero() {
-        let mut p = grounded_player();
+        let map = open_room();
+        let mut p = grounded_player(&map);
         p.vel.x = MAX_RUN_SPEED;
         for _ in 0..60 {
-            p.update(&NONE, DT);
+            p.update(&NONE, &map, DT);
             assert!(p.vel.x >= 0.0, "must not reverse direction while stopping");
         }
         assert_eq!(p.vel.x, 0.0);
     }
 
     #[test]
+    fn stays_grounded_while_standing_still() {
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        for _ in 0..30 {
+            p.update(&NONE, &map, DT);
+            assert!(p.grounded);
+            assert_eq!(p.pos.y, floor_y(&map));
+        }
+    }
+
+    #[test]
     fn jump_leaves_ground_and_lands() {
-        let mut p = grounded_player();
-        p.update(&PRESS, DT);
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        p.update(&PRESS, &map, DT);
         assert!(p.vel.y < 0.0);
         assert!(!p.grounded);
         for _ in 0..120 {
-            p.update(&NONE, DT);
+            p.update(&NONE, &map, DT);
         }
         assert!(p.grounded);
     }
@@ -220,7 +243,7 @@ mod tests {
     fn releasing_early_gives_lower_jump() {
         let tap = jump_apex(2);
         let held = jump_apex(200);
-        let ground = TEMP_GROUND_Y - PLAYER_H;
+        let ground = floor_y(&open_room());
         // y grows downward, so a higher jump has a smaller apex y.
         assert!(held < tap, "held apex {held} should be above tap apex {tap}");
         assert!(ground - tap < (ground - held) * 0.5, "tap should be well under half the full height");
@@ -228,48 +251,92 @@ mod tests {
 
     #[test]
     fn falls_faster_than_it_rises() {
-        let mut p = grounded_player();
-        p.update(&PRESS, DT);
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        p.update(&PRESS, &map, DT);
         let mut rising_ticks = 0;
         while p.vel.y < 0.0 {
-            p.update(&HOLD, DT);
+            p.update(&HOLD, &map, DT);
             rising_ticks += 1;
         }
         let mut falling_ticks = 0;
         while !p.grounded {
-            p.update(&HOLD, DT);
+            p.update(&HOLD, &map, DT);
             falling_ticks += 1;
         }
         assert!(falling_ticks < rising_ticks);
     }
 
     #[test]
-    fn coyote_jump_allowed_on_last_coyote_frame() {
-        let mut p = just_walked_off_ledge();
-        for _ in 0..COYOTE_FRAMES - 1 {
-            p.update(&NONE, DT);
+    fn ceiling_stops_upward_motion() {
+        // Ceiling two tiles above the floor.
+        let map = Tilemap::from_ascii(&["#####", ".....", ".....", "#####"]);
+        let mut p = Player::new(vec2(20.0, 3.0 * TILE_SIZE - PLAYER_H));
+        p.update(&NONE, &map, DT);
+        p.update(&PRESS, &map, DT);
+        let mut bonked = false;
+        for _ in 0..10 {
+            p.update(&HOLD, &map, DT);
+            if p.contacts.top {
+                bonked = true;
+                assert_eq!(p.pos.y, TILE_SIZE);
+                assert_eq!(p.vel.y, 0.0);
+                break;
+            }
         }
-        p.update(&PRESS, DT); // airborne frame number COYOTE_FRAMES
+        assert!(bonked);
+    }
+
+    /// A ledge on the left with a long drop below it (falls out of the map, so it never
+    /// lands during the test).
+    fn ledge_map() -> Tilemap {
+        Tilemap::from_ascii(&["..........", "..........", "..........", "..........", "###......."])
+    }
+
+    /// Run right off the ledge. Returns the player on the first tick it ends airborne.
+    fn walk_off_ledge(map: &Tilemap) -> Player {
+        let mut p = Player::new(vec2(4.0, 4.0 * TILE_SIZE - PLAYER_H));
+        p.update(&NONE, map, DT);
+        assert!(p.grounded);
+        for _ in 0..120 {
+            p.update(&RIGHT, map, DT);
+            if !p.grounded {
+                return p;
+            }
+        }
+        panic!("never left the ledge");
+    }
+
+    #[test]
+    fn coyote_jump_allowed_on_last_coyote_frame() {
+        let map = ledge_map();
+        let mut p = walk_off_ledge(&map);
+        for _ in 0..COYOTE_FRAMES - 1 {
+            p.update(&RIGHT, &map, DT);
+        }
+        p.update(&PRESS, &map, DT); // airborne frame number COYOTE_FRAMES
         assert!(p.vel.y < 0.0, "should have jumped");
     }
 
     #[test]
     fn coyote_jump_refused_after_window() {
-        let mut p = just_walked_off_ledge();
+        let map = ledge_map();
+        let mut p = walk_off_ledge(&map);
         for _ in 0..COYOTE_FRAMES {
-            p.update(&NONE, DT);
+            p.update(&RIGHT, &map, DT);
         }
-        p.update(&PRESS, DT); // airborne frame number COYOTE_FRAMES + 1
+        p.update(&PRESS, &map, DT); // airborne frame number COYOTE_FRAMES + 1
         assert!(p.vel.y > 0.0, "should still be falling");
     }
 
     #[test]
     fn no_coyote_jump_after_a_real_jump() {
-        let mut p = grounded_player();
-        p.update(&PRESS, DT);
-        p.update(&NONE, DT);
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        p.update(&PRESS, &map, DT);
+        p.update(&NONE, &map, DT);
         let vel_before = p.vel.y;
-        p.update(&PRESS, DT);
+        p.update(&PRESS, &map, DT);
         assert!(p.vel.y > vel_before, "second press mid-air must not jump again");
     }
 
@@ -277,11 +344,12 @@ mod tests {
     /// Returns (index of the tick on which the player landed, whether a jump happened
     /// on the following tick).
     fn drop_and_press_at(press_tick: Option<usize>) -> (usize, bool) {
-        let mut p = Player::new(vec2(100.0, 40.0));
+        let map = open_room();
+        let mut p = Player::new(vec2(100.0, 100.0));
         let mut landed_at = None;
         for tick in 0..200 {
             let input = if Some(tick) == press_tick { PRESS } else { NONE };
-            p.update(&input, DT);
+            p.update(&input, &map, DT);
             if let Some(landed) = landed_at {
                 if tick == landed + 1 {
                     return (landed, p.vel.y < 0.0);

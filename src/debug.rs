@@ -2,17 +2,52 @@
 
 use macroquad::prelude::*;
 
+use crate::collision::Tilemap;
 use crate::input::Input;
 use crate::player::Player;
 use crate::tuning::*;
 
 /// Draw collision boxes. Call while the world camera is active.
-pub fn draw_world(player: &Player) {
-    draw_rectangle_lines(player.pos.x, player.pos.y, PLAYER_W, PLAYER_H, 1.0, COLOR_DEBUG_BOX);
+///
+/// Boxes are drawn at the true physics position (not the interpolated render
+/// position), because that's what collision actually used.
+pub fn draw_world(player: &Player, map: &Tilemap) {
+    // Outline the solid tiles in a small window around the player.
+    let center_tx = ((player.pos.x + PLAYER_W / 2.0) / TILE_SIZE).floor() as i32;
+    let center_ty = ((player.pos.y + PLAYER_H / 2.0) / TILE_SIZE).floor() as i32;
+    for ty in center_ty - 2..=center_ty + 2 {
+        for tx in center_tx - 2..=center_tx + 2 {
+            if map.is_solid(tx, ty) {
+                let (x, y) = (tx as f32 * TILE_SIZE, ty as f32 * TILE_SIZE);
+                draw_rectangle_lines(x, y, TILE_SIZE, TILE_SIZE, 1.0, COLOR_DEBUG_TILE);
+            }
+        }
+    }
+
+    let (x, y, w, h) = (player.pos.x, player.pos.y, PLAYER_W, PLAYER_H);
+    draw_rectangle_lines(x, y, w, h, 1.0, COLOR_DEBUG_BOX);
+
+    // Thick red line on each side that touched a tile this tick.
+    let c = player.contacts;
+    let t = 2.0;
+    if c.left {
+        draw_line(x, y, x, y + h, t, COLOR_DEBUG_CONTACT);
+    }
+    if c.right {
+        draw_line(x + w, y, x + w, y + h, t, COLOR_DEBUG_CONTACT);
+    }
+    if c.top {
+        draw_line(x, y, x + w, y, t, COLOR_DEBUG_CONTACT);
+    }
+    if c.bottom {
+        draw_line(x, y + h, x + w, y + h, t, COLOR_DEBUG_CONTACT);
+    }
 }
 
 /// Draw the text panel. Call while the default (screen-space) camera is active.
 pub fn draw_text_panel(player: &Player, input: &Input) {
+    let c = player.contacts;
+    let flag = |on: bool, name: &'static str| if on { name } else { "-" };
     let lines = [
         format!("FPS        {}", get_fps()),
         format!("pos        {:7.1} {:7.1}", player.pos.x, player.pos.y),
@@ -22,6 +57,13 @@ pub fn draw_text_panel(player: &Player, input: &Input) {
         format!("coyote     {:2} / {}", player.coyote_timer, COYOTE_FRAMES),
         format!("buffer     {:2} / {}", player.jump_buffer_timer, JUMP_BUFFER_FRAMES),
         format!("cut avail  {}", player.jump_cut_available),
+        format!(
+            "contacts   {} {} {} {}",
+            flag(c.left, "L"),
+            flag(c.right, "R"),
+            flag(c.top, "T"),
+            flag(c.bottom, "B")
+        ),
     ];
 
     let line_h = 20.0;

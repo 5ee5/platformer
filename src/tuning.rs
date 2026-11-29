@@ -24,6 +24,13 @@ pub const DT: f32 = 1.0 / PHYSICS_HZ;
 pub const MAX_STEPS_PER_FRAME: u32 = 5;
 
 // ---------------------------------------------------------------------------
+// World
+// ---------------------------------------------------------------------------
+
+/// Size of one level tile in px (tiles are square).
+pub const TILE_SIZE: f32 = 16.0;
+
+// ---------------------------------------------------------------------------
 // View
 // ---------------------------------------------------------------------------
 
@@ -98,19 +105,15 @@ pub const COYOTE_FRAMES: u32 = 6;
 pub const JUMP_BUFFER_FRAMES: u32 = 6;
 
 // ---------------------------------------------------------------------------
-// TEMPORARY (stage 1 only): flat floor and side walls until tile collision exists.
-// ---------------------------------------------------------------------------
-
-/// y coordinate of the temporary flat floor.
-pub const TEMP_GROUND_Y: f32 = 150.0;
-/// Width of the temporary arena; the player is kept between x = 0 and this.
-pub const TEMP_ARENA_W: f32 = 320.0;
-
-// ---------------------------------------------------------------------------
 // Colors (placeholder art)
 // ---------------------------------------------------------------------------
 
 pub const COLOR_BACKGROUND: Color = Color::new(0.10, 0.11, 0.16, 1.0);
 pub const COLOR_PLAYER: Color = Color::new(0.95, 0.75, 0.25, 1.0);
-pub const COLOR_GROUND: Color = Color::new(0.35, 0.38, 0.48, 1.0);
+pub const COLOR_TILE: Color = Color::new(0.35, 0.38, 0.48, 1.0);
+/// Debug overlay: the player's collision box.
 pub const COLOR_DEBUG_BOX: Color = Color::new(0.2, 1.0, 0.4, 1.0);
+/// Debug overlay: solid tiles near the player (the ones collision is checking).
+pub const COLOR_DEBUG_TILE: Color = Color::new(0.3, 0.7, 1.0, 0.8);
+/// Debug overlay: the side of the player that touched a tile this frame.
+pub const COLOR_DEBUG_CONTACT: Color = Color::new(1.0, 0.25, 0.25, 1.0);
