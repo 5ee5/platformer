@@ -126,6 +126,10 @@ pub const JUMP_BUFFER_FRAMES: u32 = 6;
 pub const SPIKE_HITBOX_HEIGHT: f32 = 7.0;
 pub const SPIKE_HITBOX_INSET: f32 = 2.0;
 
+/// Lava's top this many px are just its glow: touching only that is safe, so landing
+/// right at the edge of a pool doesn't feel unfair.
+pub const LAVA_SURFACE_DROP: f32 = 4.0;
+
 /// Moving platform speed in px/s, and how long it waits at each end (frames).
 pub const PLATFORM_SPEED: f32 = 40.0;
 pub const PLATFORM_PAUSE_FRAMES: u32 = 30;
@@ -250,6 +254,12 @@ pub const COLOR_PUPIL: Color = Color::new(0.10, 0.08, 0.14, 1.0);
 
 /// Particles.
 pub const COLOR_DUST: Color = Color::new(0.85, 0.81, 0.91, 1.0);
+
+/// Lava, from its bright surface glints down to the deep pool.
+pub const COLOR_LAVA_GLOW: Color = Color::new(1.0, 0.97, 0.75, 1.0);
+pub const COLOR_LAVA_BRIGHT: Color = Color::new(1.0, 0.82, 0.30, 1.0);
+pub const COLOR_LAVA: Color = Color::new(1.0, 0.45, 0.10, 1.0);
+pub const COLOR_LAVA_DEEP: Color = Color::new(0.72, 0.16, 0.05, 1.0);
 
 /// Level objects.
 pub const COLOR_SPIKE: Color = Color::new(0.78, 0.80, 0.88, 1.0);

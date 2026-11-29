@@ -99,6 +99,7 @@ impl Report {
                     match level.map.tile(tx, ty) {
                         crate::collision::Tile::Solid => '#',
                         crate::collision::Tile::Spikes => '^',
+                        crate::collision::Tile::Lava => '~',
                         crate::collision::Tile::Empty => '.',
                     }
                 });
@@ -240,7 +241,7 @@ fn simulate(level: &Level, snapshots: &[Platform], start: Vec2, m: Move, exit_bo
         p.update(&input, &level.map, snapshots, DT);
 
         let (pos, size) = (p.pos, p.size());
-        if level.map.touches_spikes(pos, size) || pos.y > level.map.pixel_size().y {
+        if level.map.touches_hazard(pos, size) || pos.y > level.map.pixel_size().y {
             return None;
         }
         for (i, &c) in level.coins.iter().enumerate() {
@@ -276,6 +277,17 @@ mod tests {
     fn spikes_block_the_way() {
         let blocked = level_from_ascii(&["#................#", "#P..............X#", "##^^^^^^^^^^^^^^##"]);
         assert!(!check(&blocked).exit_reached);
+    }
+
+    #[test]
+    fn lava_blocks_the_way() {
+        // (Extra empty rows on top: the space above the map counts as solid, so without
+        // them there's no headroom to jump.)
+        let open = "#................#";
+        let blocked = level_from_ascii(&[open, open, open, "#P..............X#", "##~~~~~~~~~~~~~~##"]);
+        assert!(!check(&blocked).exit_reached);
+        let jumpable = level_from_ascii(&[open, open, open, "#P..............X#", "#####~~~##########"]);
+        assert!(check(&jumpable).exit_reached);
     }
 
     #[test]
