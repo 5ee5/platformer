@@ -33,6 +33,27 @@ pub enum Phase {
     Won,
 }
 
+/// Things that happened during a tick that the outside world might care about: main.rs
+/// plays sounds for them and updates the save file. The game itself never reads these.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GameEvent {
+    Jump,
+    /// A landing hard enough to kick up dust.
+    Land,
+    Coin,
+    Stomp,
+    /// Hit by something, or fell out of the level.
+    Death,
+    Checkpoint,
+    /// Touched the exit of level `level_index` with `coins` collected.
+    LevelComplete { level_index: usize, coins: u32 },
+    /// Finished the last level.
+    Won,
+    /// Start screen: the selection moved, or a level was started.
+    MenuMove,
+    MenuStart,
+}
+
 pub struct Game {
     pub levels: Vec<Level>,
     pub level_index: usize,
@@ -64,6 +85,8 @@ pub struct Game {
     pub restarts: u32,
     /// Start screen: frames until holding left/right moves the selection again.
     pub menu_cooldown: u32,
+    /// What happened during the last `step` (see GameEvent).
+    pub events: Vec<GameEvent>,
 }
 
 impl Game {
@@ -111,6 +134,7 @@ impl Game {
             coins_banked_possible: 0,
             restarts: 0,
             menu_cooldown: 0,
+            events: Vec::new(),
         };
         game.start_level(index);
         game
@@ -158,6 +182,7 @@ impl Game {
     fn die(&mut self, burst: bool) {
         let frames_left = if burst { DEATH_FRAMES } else { FADE_FRAMES };
         self.phase = Phase::Dying { frames_left };
+        self.events.push(GameEvent::Death);
         if burst {
             self.fx.on_death(self.player.center());
         }
@@ -185,6 +210,7 @@ impl Game {
     }
 
     pub fn step(&mut self, input: &Input) {
+        self.events.clear();
         self.fx.update();
 
         if self.hitstop > 0 {
@@ -218,6 +244,7 @@ impl Game {
                     self.coins_banked_possible += self.coins_taken.len() as u32;
                     if self.is_last_level() {
                         self.phase = Phase::Won;
+                        self.events.push(GameEvent::Won);
                     } else {
                         self.start_level(self.level_index + 1);
                     }
@@ -246,7 +273,7 @@ impl Game {
             p.update(DT);
         }
         self.player.update(input, &level.map, &self.platforms, DT);
-        spawn_player_effects(&self.player, &mut self.fx);
+        spawn_player_effects(&self.player, &mut self.fx, &mut self.events);
 
         for enemy in &mut self.enemies {
             enemy.update(&level.map, DT);
@@ -259,6 +286,7 @@ impl Game {
             if !self.coins_taken[i] && boxes_overlap(pos, size, coin - COIN_BOX / 2.0, COIN_BOX) {
                 self.coins_taken[i] = true;
                 self.fx.on_coin(coin);
+                self.events.push(GameEvent::Coin);
             }
         }
 
@@ -268,12 +296,15 @@ impl Game {
                 self.active_checkpoint = Some(i);
                 self.respawn_feet = flag;
                 self.fx.on_checkpoint(flag);
+                self.events.push(GameEvent::Checkpoint);
             }
         }
 
         if boxes_overlap(pos, size, box_at_feet(level.exit, EXIT_SIZE), EXIT_SIZE) {
             self.phase = Phase::LevelComplete { frames_left: LEVEL_COMPLETE_FRAMES };
             self.fx.on_exit(level.exit - vec2(0.0, EXIT_H / 2.0));
+            let coins = self.coins_collected();
+            self.events.push(GameEvent::LevelComplete { level_index: self.level_index, coins });
             return;
         }
 
@@ -284,6 +315,7 @@ impl Game {
                     enemy.stomp();
                     self.player.bounce();
                     self.fx.on_stomp(enemy.pos + enemy.size() / 2.0);
+                    self.events.push(GameEvent::Stomp);
                     self.hitstop = HITSTOP_FRAMES;
                 }
                 PlayerHit::Hurt => hurt = true,
@@ -313,6 +345,7 @@ impl Game {
             self.coins_banked = 0;
             self.coins_banked_possible = 0;
             self.start_level(selected);
+            self.events.push(GameEvent::MenuStart);
             return;
         }
 
@@ -327,6 +360,7 @@ impl Game {
             let new = (selected as i32 + dir as i32).clamp(0, last) as usize;
             if new != selected {
                 self.show_title(new);
+                self.events.push(GameEvent::MenuMove);
             }
             self.menu_cooldown = MENU_REPEAT_FRAMES;
         }
@@ -349,14 +383,19 @@ impl Game {
     }
 }
 
-/// Turn what the player did this tick (jumped, landed, skidded) into visual effects.
-fn spawn_player_effects(p: &Player, fx: &mut Effects) {
+/// Turn what the player did this tick (jumped, landed, skidded) into visual effects
+/// and events.
+fn spawn_player_effects(p: &Player, fx: &mut Effects, events: &mut Vec<GameEvent>) {
     let feet = vec2(p.center().x, p.pos.y + PLAYER_H);
     if p.just_jumped {
         fx.on_jump(feet);
+        events.push(GameEvent::Jump);
     }
     if let Some(speed) = p.landed_speed {
         fx.on_land(feet, speed);
+        if speed >= LAND_EFFECT_MIN_SPEED {
+            events.push(GameEvent::Land);
+        }
     }
     if p.skidding {
         fx.on_skid(feet, p.vel.x.signum());
@@ -703,6 +742,88 @@ pub mod tests {
     #[test]
     fn ferry_crossing_can_be_finished_in_real_time_without_jumping() {
         cross_without_jumping("Ferry crossing", None, |g| matches!(g.phase, Phase::LevelComplete { .. }));
+    }
+
+    /// Step until `done`, collecting every event along the way.
+    fn events_until(game: &mut Game, max_ticks: u32, input: &Input, done: impl Fn(&Game) -> bool) -> Vec<GameEvent> {
+        let mut all = Vec::new();
+        for _ in 0..max_ticks {
+            game.step(input);
+            all.extend(game.events.iter().copied());
+            if done(game) {
+                return all;
+            }
+        }
+        panic!("condition not reached in {max_ticks} ticks (phase {:?})", game.phase);
+    }
+
+    fn count(events: &[GameEvent], wanted: GameEvent) -> usize {
+        events.iter().filter(|e| **e == wanted).count()
+    }
+
+    #[test]
+    fn events_for_coins_checkpoints_and_death() {
+        let mut game = Game::new(vec![level_from_ascii(&[
+            "#.............#",
+            "#P.o.o..C..E.X#",
+            "###############",
+        ])]);
+        let events = events_until(&mut game, 200, &run(true), |g| g.phase != Phase::Playing);
+        assert_eq!(count(&events, GameEvent::Coin), 2);
+        assert_eq!(count(&events, GameEvent::Checkpoint), 1);
+        assert_eq!(count(&events, GameEvent::Death), 1, "ran into the enemy");
+        assert_eq!(count(&events, GameEvent::Jump), 0);
+        // Events only last one tick.
+        game.step(&IDLE);
+        assert!(game.events.is_empty());
+    }
+
+    #[test]
+    fn events_for_jumping_and_landing() {
+        let mut game = Game::new(vec![level_from_ascii(&["#......#", "#......#", "#......#", "#......#", "#P....X#", "########"])]);
+        game.step(&IDLE);
+        game.step(&PRESS);
+        assert_eq!(game.events, vec![GameEvent::Jump]);
+        let hold = Input { jump_held: true, ..IDLE };
+        let events = events_until(&mut game, 120, &hold, |g| g.player.grounded);
+        assert_eq!(count(&events, GameEvent::Land), 1, "a full jump lands hard enough to count");
+    }
+
+    #[test]
+    fn events_for_stomping() {
+        let mut game = Game::new(vec![level_from_ascii(&["#..........#", "#.P....E..X#", "############"])]);
+        let target = game.enemies[0].pos;
+        put_player(&mut game, target + vec2((ENEMY_W - PLAYER_W) / 2.0, -PLAYER_H - 20.0));
+        let events = events_until(&mut game, 60, &IDLE, |g| !g.enemies[0].is_alive());
+        assert_eq!(count(&events, GameEvent::Stomp), 1);
+        assert_eq!(count(&events, GameEvent::Death), 0);
+    }
+
+    #[test]
+    fn events_for_finishing_levels_and_winning() {
+        let mut game = Game::new(two_levels());
+        let events = events_until(&mut game, 200, &run(true), |g| matches!(g.phase, Phase::LevelComplete { .. }));
+        assert_eq!(events.last(), Some(&GameEvent::LevelComplete { level_index: 0, coins: 1 }));
+        step_until(&mut game, LEVEL_COMPLETE_FRAMES + 2, &IDLE, |g| g.level_index == 1);
+        let events = events_until(&mut game, 400, &run(true), |g| g.phase == Phase::Won);
+        assert!(events.contains(&GameEvent::LevelComplete { level_index: 1, coins: 2 }));
+        assert_eq!(events.last(), Some(&GameEvent::Won));
+    }
+
+    #[test]
+    fn events_on_the_start_screen() {
+        let mut game = Game::with_title_screen(three_levels(), 0);
+        game.step(&run(true));
+        assert_eq!(game.events, vec![GameEvent::MenuMove]);
+        game.step(&run(true));
+        assert!(game.events.is_empty(), "held: no repeat yet");
+        game.step(&IDLE);
+        game.step(&run(false));
+        game.step(&IDLE);
+        game.step(&run(false));
+        assert!(game.events.is_empty(), "can't move left of the first level");
+        game.step(&PRESS);
+        assert_eq!(game.events, vec![GameEvent::MenuStart]);
     }
 
     #[test]

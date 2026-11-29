@@ -1,3 +1,4 @@
+mod audio;
 mod background;
 mod camera;
 mod collision;
@@ -13,12 +14,15 @@ mod player;
 #[cfg(test)]
 mod reachability;
 mod render;
+mod save;
+mod synth;
 mod theme;
 mod tuning;
 
 use macroquad::prelude::*;
 
-use game::{Game, Phase, VIEW_SIZE};
+use audio::Audio;
+use game::{Game, GameEvent, Phase, VIEW_SIZE};
 use input::Input;
 use theme::Scene;
 use tuning::*;
@@ -107,6 +111,16 @@ fn draw_world(game: &Game, target: &RenderTarget, alpha: f32, show_debug: bool) 
     }
 }
 
+/// Write the save file, if there's somewhere to put it. Failing to save is reported but
+/// doesn't stop the game.
+fn write_save(path: Option<&std::path::Path>, data: &save::SaveData) {
+    if let Some(path) = path {
+        if let Err(e) = save::store(path, data) {
+            eprintln!("warning: couldn't write save file {}: {e}", path.display());
+        }
+    }
+}
+
 /// Shown when the level can't be loaded at startup: there's nothing to play, so just
 /// display the error until the window is closed.
 async fn show_fatal_error(message: &str) -> ! {
@@ -122,10 +136,18 @@ async fn show_fatal_error(message: &str) -> ! {
 
 #[macroquad::main(window_conf)]
 async fn main() {
+    let save_path = save::save_path();
+    let mut save = save_path.as_deref().map(save::load).unwrap_or_default();
     let mut game = match level::load_ldtk_file(WORLD_PATH) {
-        Ok(levels) => Game::with_title_screen(levels, 0),
+        Ok(levels) => {
+            let first = save.first_unfinished(&levels);
+            Game::with_title_screen(levels, first)
+        }
         Err(e) => show_fatal_error(&e).await,
     };
+    let mut audio = Audio::load(save.muted).await;
+    // Whether the level just finished beat its coin record, for the level complete screen.
+    let mut new_best = false;
 
     // Everything is drawn into this small texture, which is then scaled up with
     // nearest-neighbour filtering so pixels stay sharp squares.
@@ -169,6 +191,16 @@ async fn main() {
                 }
             }
         }
+        if is_key_pressed(KeyCode::M) {
+            save.muted = !save.muted;
+            if let Some(audio) = &mut audio {
+                audio.set_muted(save.muted);
+            }
+            write_save(save_path.as_deref(), &save);
+        }
+        if let Some(audio) = &mut audio {
+            audio.set_scene(Scene::for_level(game.level_index));
+        }
         let playing = !matches!(game.phase, Phase::Title { .. });
         if is_key_pressed(KeyCode::Escape) && playing {
             game.show_title(game.level_index);
@@ -192,6 +224,16 @@ async fn main() {
 
             game.step(&input);
             last_input = input;
+
+            for event in &game.events {
+                if let Some(audio) = &audio {
+                    audio.play_event(event);
+                }
+                if let GameEvent::LevelComplete { level_index, coins } = *event {
+                    new_best = save.record_finish(&game.levels[level_index].name, coins);
+                    write_save(save_path.as_deref(), &save);
+                }
+            }
 
             accumulator -= DT;
             steps += 1;
@@ -224,7 +266,7 @@ async fn main() {
         }
 
         // Text is drawn at full window resolution so it stays readable.
-        hud::draw_hud(&game, top_left, scale);
+        hud::draw_hud(&game, top_left, scale, &save, new_best);
         if show_debug {
             debug::draw_text_panel(&game, &last_input);
         }
