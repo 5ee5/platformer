@@ -10,6 +10,14 @@ pub struct Player {
     pub prev_pos: Vec2,
     pub vel: Vec2,
     pub grounded: bool,
+    /// Airborne frames left in which a jump is still allowed (coyote time).
+    /// Refilled to COYOTE_FRAMES every frame we end on the ground.
+    pub coyote_timer: u32,
+    /// Frames left in which an early jump press is still remembered.
+    pub jump_buffer_timer: u32,
+    /// True from the moment of a jump until we either release jump (cutting the jump
+    /// short) or start falling. Makes sure the cut happens at most once per jump.
+    pub jump_cut_available: bool,
 }
 
 impl Player {
@@ -19,6 +27,9 @@ impl Player {
             prev_pos: spawn,
             vel: Vec2::ZERO,
             grounded: false,
+            coyote_timer: 0,
+            jump_buffer_timer: 0,
+            jump_cut_available: false,
         }
     }
 
@@ -27,13 +38,8 @@ impl Player {
         self.prev_pos = self.pos;
 
         self.update_horizontal(input, dt);
-
-        if input.jump_pressed && self.grounded {
-            self.vel.y = -JUMP_SPEED;
-            self.grounded = false;
-        }
-
-        self.vel.y = (self.vel.y + GRAVITY * dt).min(MAX_FALL_SPEED);
+        self.update_jump(input);
+        self.update_vertical(input, dt);
 
         self.pos += self.vel * dt;
 
@@ -48,6 +54,10 @@ impl Player {
         if self.pos.x < 0.0 || self.pos.x + PLAYER_W > TEMP_ARENA_W {
             self.pos.x = self.pos.x.clamp(0.0, TEMP_ARENA_W - PLAYER_W);
             self.vel.x = 0.0;
+        }
+
+        if self.grounded {
+            self.coyote_timer = COYOTE_FRAMES;
         }
     }
 
@@ -69,6 +79,51 @@ impl Player {
 
         self.vel.x = approach(self.vel.x, target_speed, rate * dt);
     }
+
+    /// Start a jump if one was requested (this frame, or buffered) and is allowed
+    /// (on the ground, or within coyote time).
+    fn update_jump(&mut self, input: &Input) {
+        // `grounded` is from the end of the previous tick, i.e. "standing right now".
+        let can_jump = self.grounded || self.coyote_timer > 0;
+        let wants_jump = input.jump_pressed || self.jump_buffer_timer > 0;
+
+        if can_jump && wants_jump {
+            self.vel.y = -JUMP_SPEED;
+            self.grounded = false;
+            // Zeroing coyote time stops a second "coyote jump" in mid-air.
+            self.coyote_timer = 0;
+            self.jump_buffer_timer = 0;
+            self.jump_cut_available = true;
+            return;
+        }
+
+        // Timers are checked above *before* counting down, so each one grants exactly
+        // N extra frames.
+        if input.jump_pressed {
+            self.jump_buffer_timer = JUMP_BUFFER_FRAMES;
+        } else {
+            self.jump_buffer_timer = self.jump_buffer_timer.saturating_sub(1);
+        }
+        if !self.grounded {
+            self.coyote_timer = self.coyote_timer.saturating_sub(1);
+        }
+    }
+
+    fn update_vertical(&mut self, input: &Input, dt: f32) {
+        // Variable jump height. Checked every tick rather than on the release edge, so a
+        // buffered tap (released before the jump even starts) still gives a short hop.
+        if self.jump_cut_available {
+            if self.vel.y >= 0.0 {
+                self.jump_cut_available = false;
+            } else if !input.jump_held {
+                self.vel.y *= JUMP_CUT_MULT;
+                self.jump_cut_available = false;
+            }
+        }
+
+        let gravity = if self.vel.y < 0.0 { GRAVITY } else { GRAVITY * FALL_GRAVITY_MULT };
+        self.vel.y = (self.vel.y + gravity * dt).min(MAX_FALL_SPEED);
+    }
 }
 
 /// Move `current` toward `target` by at most `max_delta`, never overshooting.
@@ -87,6 +142,8 @@ mod tests {
 
     const RIGHT: Input = Input { left: false, right: true, jump_held: false, jump_pressed: false };
     const NONE: Input = Input { left: false, right: false, jump_held: false, jump_pressed: false };
+    const PRESS: Input = Input { left: false, right: false, jump_held: true, jump_pressed: true };
+    const HOLD: Input = Input { left: false, right: false, jump_held: true, jump_pressed: false };
 
     /// A player standing on the temporary floor in the middle of the arena.
     fn grounded_player() -> Player {
@@ -94,6 +151,29 @@ mod tests {
         p.update(&NONE, DT);
         assert!(p.grounded);
         p
+    }
+
+    /// A player that has just left the ground without jumping, as if it had walked off
+    /// a ledge on the previous tick. High enough up that it won't land for a while.
+    fn just_walked_off_ledge() -> Player {
+        let mut p = grounded_player();
+        p.pos.y = 40.0;
+        p.grounded = false;
+        p
+    }
+
+    /// Run a jump: `PRESS` for one tick, then `HOLD` for `hold_ticks`, then release.
+    /// Returns the highest point reached (smallest y).
+    fn jump_apex(hold_ticks: usize) -> f32 {
+        let mut p = grounded_player();
+        p.update(&PRESS, DT);
+        let mut min_y = p.pos.y;
+        for i in 0..200 {
+            p.update(if i < hold_ticks { &HOLD } else { &NONE }, DT);
+            min_y = min_y.min(p.pos.y);
+        }
+        assert!(p.grounded);
+        min_y
     }
 
     #[test]
@@ -127,13 +207,106 @@ mod tests {
     #[test]
     fn jump_leaves_ground_and_lands() {
         let mut p = grounded_player();
-        let jump = Input { jump_pressed: true, jump_held: true, ..NONE };
-        p.update(&jump, DT);
+        p.update(&PRESS, DT);
         assert!(p.vel.y < 0.0);
         assert!(!p.grounded);
         for _ in 0..120 {
             p.update(&NONE, DT);
         }
         assert!(p.grounded);
+    }
+
+    #[test]
+    fn releasing_early_gives_lower_jump() {
+        let tap = jump_apex(2);
+        let held = jump_apex(200);
+        let ground = TEMP_GROUND_Y - PLAYER_H;
+        // y grows downward, so a higher jump has a smaller apex y.
+        assert!(held < tap, "held apex {held} should be above tap apex {tap}");
+        assert!(ground - tap < (ground - held) * 0.5, "tap should be well under half the full height");
+    }
+
+    #[test]
+    fn falls_faster_than_it_rises() {
+        let mut p = grounded_player();
+        p.update(&PRESS, DT);
+        let mut rising_ticks = 0;
+        while p.vel.y < 0.0 {
+            p.update(&HOLD, DT);
+            rising_ticks += 1;
+        }
+        let mut falling_ticks = 0;
+        while !p.grounded {
+            p.update(&HOLD, DT);
+            falling_ticks += 1;
+        }
+        assert!(falling_ticks < rising_ticks);
+    }
+
+    #[test]
+    fn coyote_jump_allowed_on_last_coyote_frame() {
+        let mut p = just_walked_off_ledge();
+        for _ in 0..COYOTE_FRAMES - 1 {
+            p.update(&NONE, DT);
+        }
+        p.update(&PRESS, DT); // airborne frame number COYOTE_FRAMES
+        assert!(p.vel.y < 0.0, "should have jumped");
+    }
+
+    #[test]
+    fn coyote_jump_refused_after_window() {
+        let mut p = just_walked_off_ledge();
+        for _ in 0..COYOTE_FRAMES {
+            p.update(&NONE, DT);
+        }
+        p.update(&PRESS, DT); // airborne frame number COYOTE_FRAMES + 1
+        assert!(p.vel.y > 0.0, "should still be falling");
+    }
+
+    #[test]
+    fn no_coyote_jump_after_a_real_jump() {
+        let mut p = grounded_player();
+        p.update(&PRESS, DT);
+        p.update(&NONE, DT);
+        let vel_before = p.vel.y;
+        p.update(&PRESS, DT);
+        assert!(p.vel.y > vel_before, "second press mid-air must not jump again");
+    }
+
+    /// Drop from a height, pressing jump on tick `press_tick` (0-based).
+    /// Returns (index of the tick on which the player landed, whether a jump happened
+    /// on the following tick).
+    fn drop_and_press_at(press_tick: Option<usize>) -> (usize, bool) {
+        let mut p = Player::new(vec2(100.0, 40.0));
+        let mut landed_at = None;
+        for tick in 0..200 {
+            let input = if Some(tick) == press_tick { PRESS } else { NONE };
+            p.update(&input, DT);
+            if let Some(landed) = landed_at {
+                if tick == landed + 1 {
+                    return (landed, p.vel.y < 0.0);
+                }
+            } else if p.grounded {
+                landed_at = Some(tick);
+            }
+        }
+        panic!("never landed");
+    }
+
+    #[test]
+    fn buffered_jump_fires_on_landing() {
+        let (landed, _) = drop_and_press_at(None);
+        let n = JUMP_BUFFER_FRAMES as usize;
+        // The first tick on the ground is landed + 1. A press N ticks before it is remembered.
+        let (_, jumped) = drop_and_press_at(Some(landed + 1 - n));
+        assert!(jumped);
+    }
+
+    #[test]
+    fn jump_pressed_too_early_is_forgotten() {
+        let (landed, _) = drop_and_press_at(None);
+        let n = JUMP_BUFFER_FRAMES as usize;
+        let (_, jumped) = drop_and_press_at(Some(landed - n));
+        assert!(!jumped);
     }
 }

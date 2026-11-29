@@ -19,6 +19,9 @@ pub fn draw_text_panel(player: &Player, input: &Input) {
         format!("vel        {:7.1} {:7.1}", player.vel.x, player.vel.y),
         format!("grounded   {}", player.grounded),
         format!("jump held  {}", input.jump_held),
+        format!("coyote     {:2} / {}", player.coyote_timer, COYOTE_FRAMES),
+        format!("buffer     {:2} / {}", player.jump_buffer_timer, JUMP_BUFFER_FRAMES),
+        format!("cut avail  {}", player.jump_cut_available),
     ];
 
     let line_h = 20.0;

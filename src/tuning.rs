@@ -68,8 +68,13 @@ pub const AIR_ACCEL_MULT: f32 = 0.65;
 // Vertical movement
 // ---------------------------------------------------------------------------
 
-/// Downward acceleration in px/s².
+/// Downward acceleration while rising (px/s²). Together with JUMP_SPEED this sets
+/// the jump height.
 pub const GRAVITY: f32 = 1100.0;
+
+/// Gravity is multiplied by this while falling (vel.y >= 0). Values > 1 make jumps
+/// rise floatily but come down fast, which feels heavier and more controllable.
+pub const FALL_GRAVITY_MULT: f32 = 1.6;
 
 /// Terminal velocity: falling speed is capped at this (px/s).
 pub const MAX_FALL_SPEED: f32 = 400.0;
@@ -77,6 +82,20 @@ pub const MAX_FALL_SPEED: f32 = 400.0;
 /// Upward speed applied at the moment of jumping (px/s).
 /// Peak height ≈ JUMP_SPEED² / (2 · GRAVITY) ≈ 56 px ≈ 3.5 tiles.
 pub const JUMP_SPEED: f32 = 350.0;
+
+/// Variable jump height: if jump is released while still rising, upward speed is
+/// multiplied by this once. 1.0 = no effect, 0.0 = stop rising instantly.
+/// Height scales with speed², so 0.4 cuts the remaining rise to 0.4² = 16%.
+pub const JUMP_CUT_MULT: f32 = 0.4;
+
+/// Coyote time: after walking off a ledge you can still jump for this many frames.
+/// 0 = disabled.
+pub const COYOTE_FRAMES: u32 = 6;
+
+/// Jump buffering: a jump pressed up to this many frames before you can jump
+/// (e.g. just before landing) is remembered and fires as soon as it's possible.
+/// 0 = disabled.
+pub const JUMP_BUFFER_FRAMES: u32 = 6;
 
 // ---------------------------------------------------------------------------
 // TEMPORARY (stage 1 only): flat floor and side walls until tile collision exists.
