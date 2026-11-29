@@ -116,6 +116,38 @@ pub const COYOTE_FRAMES: u32 = 6;
 pub const JUMP_BUFFER_FRAMES: u32 = 6;
 
 // ---------------------------------------------------------------------------
+// Level objects
+// ---------------------------------------------------------------------------
+
+/// Spikes only hurt where they're solid metal: a strip this many px tall at the
+/// spikes' base, inset SPIKE_HITBOX_INSET px from each side of the tile. The pointy
+/// tips are forgiven, so near-misses don't feel unfair.
+pub const SPIKE_HITBOX_HEIGHT: f32 = 7.0;
+pub const SPIKE_HITBOX_INSET: f32 = 2.0;
+
+/// Moving platform speed in px/s, and how long it waits at each end (frames).
+pub const PLATFORM_SPEED: f32 = 40.0;
+pub const PLATFORM_PAUSE_FRAMES: u32 = 30;
+
+/// Coin pickup box, in px (square, centered on the coin).
+pub const COIN_SIZE: f32 = 10.0;
+
+/// Checkpoint flag touch box in px (bottom-centered on the flag pole).
+pub const CHECKPOINT_W: f32 = 12.0;
+pub const CHECKPOINT_H: f32 = 16.0;
+
+/// Exit door touch box in px (bottom-centered on where it's placed).
+pub const EXIT_W: f32 = 16.0;
+pub const EXIT_H: f32 = 24.0;
+
+/// Frames between touching the exit and the next level starting (the last
+/// FADE_FRAMES of it fade to black).
+pub const LEVEL_COMPLETE_FRAMES: u32 = 90;
+
+/// Frames the level name stays on screen when a level starts.
+pub const LEVEL_TITLE_FRAMES: u32 = 150;
+
+// ---------------------------------------------------------------------------
 // Enemy
 // ---------------------------------------------------------------------------
 
@@ -227,6 +259,22 @@ pub const COLOR_PUPIL: Color = Color::new(0.10, 0.08, 0.14, 1.0);
 
 /// Particles.
 pub const COLOR_DUST: Color = Color::new(0.85, 0.81, 0.91, 1.0);
+
+/// Level objects.
+pub const COLOR_SPIKE: Color = Color::new(0.78, 0.80, 0.88, 1.0);
+pub const COLOR_SPIKE_SHADE: Color = Color::new(0.50, 0.52, 0.64, 1.0);
+pub const COLOR_COIN: Color = Color::new(1.0, 0.80, 0.20, 1.0);
+pub const COLOR_COIN_SHADE: Color = Color::new(0.85, 0.52, 0.10, 1.0);
+pub const COLOR_COIN_LIGHT: Color = Color::new(1.0, 0.96, 0.70, 1.0);
+pub const COLOR_PLATFORM: Color = Color::new(0.62, 0.45, 0.32, 1.0);
+pub const COLOR_PLATFORM_LIGHT: Color = Color::new(0.80, 0.62, 0.45, 1.0);
+pub const COLOR_PLATFORM_SHADE: Color = Color::new(0.42, 0.28, 0.20, 1.0);
+pub const COLOR_FLAG_POLE: Color = Color::new(0.70, 0.70, 0.78, 1.0);
+pub const COLOR_FLAG_IDLE: Color = Color::new(0.55, 0.50, 0.62, 1.0);
+pub const COLOR_FLAG_ACTIVE: Color = Color::new(0.40, 0.90, 0.55, 1.0);
+pub const COLOR_EXIT_FRAME: Color = Color::new(0.30, 0.26, 0.40, 1.0);
+pub const COLOR_EXIT_GLOW: Color = Color::new(0.45, 0.80, 1.0, 1.0);
+pub const COLOR_EXIT_LIGHT: Color = Color::new(0.85, 0.97, 1.0, 1.0);
 
 /// Debug overlay: the player's collision box.
 pub const COLOR_DEBUG_BOX: Color = Color::new(0.2, 1.0, 0.4, 1.0);

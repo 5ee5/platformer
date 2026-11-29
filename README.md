@@ -10,27 +10,41 @@ Run tests with `cargo test`.
 
 ## Controls
 
-| Key                   | Action               |
-|-----------------------|----------------------|
-| A / D or ← / →        | Move                 |
-| Space / Z / W / ↑     | Jump (hold = higher) |
-| R                     | Reload level / restart |
-| F1                    | Toggle debug overlay |
+| Key                   | Action                                  |
+|-----------------------|-----------------------------------------|
+| A / D or ← / →        | Move                                    |
+| Space / Z / W / ↑     | Jump (hold = higher)                    |
+| R                     | Reload levels from disk, restart this one |
+| F2 / F3               | Previous / next level (for testing)     |
+| F1                    | Toggle debug overlay                    |
 
 ## Levels
 
-Levels are [LDtk](https://ldtk.io) projects, loaded at runtime from `assets/levels/test.ldtk`
-(relative to the directory you run from). Edit in LDtk, save, and press R in game.
+All levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`, loaded
+at runtime (relative to the directory you run from). They're played in the order of
+LDtk's level list. Edit in LDtk, save, and press R in game.
 
-The loader reads the first level in the project and expects:
+Each level needs:
 
-- an IntGrid layer named `Collision` with a 16 px grid; any non-zero value is solid
-- one `PlayerStart` entity and any number of `Enemy` entities (on any layer)
-- "Save levels to separate files" turned off
+- an IntGrid layer named `Collision` with a 16 px grid: value 1 = solid, 2 = spikes
+- one `PlayerStart` and one `Exit` entity
 
-Outside the level, the left, right and top edges count as solid. Falling off the bottom,
-or touching an enemy anywhere except from above, restarts the level. Landing on an enemy
-stomps it and bounces you.
+and can have any number of:
+
+- `Enemy`: walks back and forth, turns at walls, ledges and spikes. Stomp it from above.
+- `Coin`: collectible. Coins stay collected if you die, and reset when the level starts over.
+- `Checkpoint`: touch it and you respawn there instead of at the start.
+- `MovingPlatform`: resize it horizontally in LDtk, and set its `end` point to the cell
+  where its top-left corner should travel to. You can jump up through it and land on top.
+
+"Save levels to separate files" must be turned off. Outside a level, the left, right and
+top edges count as solid. Falling off the bottom, touching spikes, or touching an enemy
+anywhere except from above sends you back to the last checkpoint.
+
+`cargo test` also checks that every level can be finished with every coin collected,
+by trying runs and jumps from everywhere the player can stand, using the real player
+physics (see `src/reachability.rs`). It ignores enemies and assumes you can wait for
+moving platforms, so it catches impossible jumps rather than judging difficulty.
 
 ## Tuning
 

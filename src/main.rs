@@ -5,9 +5,13 @@ mod debug;
 mod effects;
 mod enemy;
 mod game;
+mod hud;
 mod input;
 mod level;
+mod platform;
 mod player;
+#[cfg(test)]
+mod reachability;
 mod render;
 mod tuning;
 
@@ -17,9 +21,9 @@ use game::{Game, Phase, VIEW_SIZE};
 use input::Input;
 use tuning::*;
 
-/// Loaded at runtime (relative to the directory you run from), so you can edit the
-/// level in LDtk and press R to reload without recompiling.
-const LEVEL_PATH: &str = "assets/levels/test.ldtk";
+/// All levels, loaded at runtime (relative to the directory you run from), so you can
+/// edit them in LDtk and press R to reload without recompiling.
+const WORLD_PATH: &str = "assets/levels/world.ldtk";
 
 fn window_conf() -> Conf {
     Conf {
@@ -70,19 +74,33 @@ fn draw_world(game: &Game, target: &RenderTarget, alpha: f32, show_debug: bool) 
     camera.render_target = Some(target.clone());
     set_camera(&camera);
 
-    let level_size = game.level.map.pixel_size();
-    background::draw_background(view_top_left, level_size, game.fx.tick);
-    render::draw_level(&game.level.map, view_top_left);
+    let level = game.level();
+    let tick = game.fx.tick;
+    background::draw_background(view_top_left, level.map.pixel_size(), tick);
+    render::draw_level(&level.map, view_top_left);
+    render::draw_exit(level.exit, tick);
+    for (i, &flag) in level.checkpoints.iter().enumerate() {
+        render::draw_checkpoint(flag, game.active_checkpoint == Some(i), tick);
+    }
+    for (i, &coin) in level.coins.iter().enumerate() {
+        if !game.coins_taken[i] {
+            render::draw_coin(coin, i, tick);
+        }
+    }
+    for platform in &game.platforms {
+        render::draw_platform(platform, alpha, fraction);
+    }
     for enemy in &game.enemies {
         render::draw_enemy(enemy, alpha, fraction);
     }
-    if game.phase == Phase::Playing {
-        render::draw_player(&game.player, game.fx.player_scale, alpha, game.fx.tick, fraction);
+    // Hidden while dying (it burst into pieces) and after winning.
+    if matches!(game.phase, Phase::Playing | Phase::LevelComplete { .. }) {
+        render::draw_player(&game.player, game.fx.player_scale, alpha, tick, fraction);
     }
     render::draw_particles(&game.fx.particles, fraction);
 
     if show_debug {
-        debug::draw_world(&game.player, &game.enemies, &game.level, &game.camera);
+        debug::draw_world(game);
     }
 }
 
@@ -101,8 +119,8 @@ async fn show_fatal_error(message: &str) -> ! {
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    let mut game = match level::load_ldtk_file(LEVEL_PATH) {
-        Ok(level) => Game::new(level),
+    let mut game = match level::load_ldtk_file(WORLD_PATH) {
+        Ok(levels) => Game::new(levels),
         Err(e) => show_fatal_error(&e).await,
     };
 
@@ -129,9 +147,13 @@ async fn main() {
             show_debug = !show_debug;
         }
         if is_key_pressed(KeyCode::R) {
-            match level::load_ldtk_file(LEVEL_PATH) {
-                Ok(level) => {
-                    game = Game::new(level);
+            // Reload every level from disk, then restart the one you're on.
+            match level::load_ldtk_file(WORLD_PATH) {
+                Ok(levels) => {
+                    // Keep the coins already banked from finished levels.
+                    let banked = (game.coins_banked, game.coins_banked_possible);
+                    game = Game::starting_at(levels, game.level_index);
+                    (game.coins_banked, game.coins_banked_possible) = banked;
                     reload_error = None;
                 }
                 Err(e) => {
@@ -139,6 +161,13 @@ async fn main() {
                     reload_error = Some((e, get_time()));
                 }
             }
+        }
+        // Level skipping, handy while designing levels.
+        if is_key_pressed(KeyCode::F2) && game.level_index > 0 {
+            game.start_level(game.level_index - 1);
+        }
+        if is_key_pressed(KeyCode::F3) && !game.is_last_level() {
+            game.start_level(game.level_index + 1);
         }
         jump_latched |= jump_pressed_this_frame();
 
@@ -184,6 +213,7 @@ async fn main() {
         }
 
         // Text is drawn at full window resolution so it stays readable.
+        hud::draw_hud(&game, top_left, scale);
         if show_debug {
             debug::draw_text_panel(&game, &last_input);
         }

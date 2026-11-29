@@ -2,7 +2,7 @@
 
 use macroquad::math::{vec2, Vec2};
 
-use crate::collision::{move_and_collide, Tilemap};
+use crate::collision::{boxes_overlap, move_and_collide, Tile, Tilemap};
 use crate::player::Player;
 use crate::tuning::*;
 
@@ -70,10 +70,12 @@ impl Enemy {
             return;
         }
 
-        // Turn around rather than walk off a ledge.
+        // Turn around rather than walk off a ledge or into spikes.
         let probe = self.ledge_probe();
-        let ground_ahead = map.is_solid((probe.x / TILE_SIZE).floor() as i32, (probe.y / TILE_SIZE).floor() as i32);
-        if self.grounded && !ground_ahead {
+        let tile_at = |p: Vec2| map.tile((p.x / TILE_SIZE).floor() as i32, (p.y / TILE_SIZE).floor() as i32);
+        let ground_ahead = tile_at(probe) == Tile::Solid;
+        let spikes_ahead = tile_at(vec2(probe.x, self.pos.y + ENEMY_H / 2.0)) == Tile::Spikes;
+        if self.grounded && (!ground_ahead || spikes_ahead) {
             self.dir = -self.dir;
         }
 
@@ -92,14 +94,6 @@ impl Enemy {
     }
 }
 
-/// Strict overlap test: boxes that only touch along an edge don't count.
-fn overlaps(a_pos: Vec2, a_size: Vec2, b_pos: Vec2, b_size: Vec2) -> bool {
-    a_pos.x < b_pos.x + b_size.x
-        && b_pos.x < a_pos.x + a_size.x
-        && a_pos.y < b_pos.y + b_size.y
-        && b_pos.y < a_pos.y + a_size.y
-}
-
 /// Decide whether the player stomped this enemy, got hurt by it, or neither.
 ///
 /// It's a stomp when the player is moving down and, on the *previous* tick, their
@@ -107,7 +101,7 @@ fn overlaps(a_pos: Vec2, a_size: Vec2, b_pos: Vec2, b_size: Vec2) -> bool {
 /// tick matters: by now the boxes already overlap, so the current positions can't
 /// tell "landed on it" apart from "walked into its side".
 pub fn check_player_hit(player: &Player, enemy: &Enemy) -> PlayerHit {
-    if !enemy.is_alive() || !overlaps(player.pos, player.size(), enemy.pos, enemy.size()) {
+    if !enemy.is_alive() || !boxes_overlap(player.pos, player.size(), enemy.pos, enemy.size()) {
         return PlayerHit::None;
     }
     let moving_down = player.pos.y > player.prev_pos.y;
@@ -155,20 +149,31 @@ mod tests {
     }
 
     #[test]
-    fn enemies_in_shipped_level_patrol_without_falling() {
-        let level = crate::level::parse_ldtk(include_str!("../assets/levels/test.ldtk")).unwrap();
-        let mut enemies: Vec<Enemy> = level.enemy_spawns.iter().map(|&f| Enemy::spawn_at_feet(f)).collect();
-        for e in &mut enemies {
-            e.update(&level.map, DT); // settle onto the ground
-        }
-        let start_y: Vec<f32> = enemies.iter().map(|e| e.pos.y).collect();
-        for _ in 0..3000 {
+    fn enemies_in_shipped_levels_patrol_without_falling() {
+        for level in crate::level::parse_ldtk(crate::level::WORLD_JSON).unwrap() {
+            let mut enemies: Vec<Enemy> = level.enemy_spawns.iter().map(|&f| Enemy::spawn_at_feet(f)).collect();
             for e in &mut enemies {
-                e.update(&level.map, DT);
+                e.update(&level.map, DT); // settle onto the ground
+            }
+            let start_y: Vec<f32> = enemies.iter().map(|e| e.pos.y).collect();
+            for _ in 0..3000 {
+                for e in &mut enemies {
+                    e.update(&level.map, DT);
+                }
+            }
+            for (e, y) in enemies.iter().zip(start_y) {
+                assert_eq!(e.pos.y, y, "{}: enemy near {:?} left its floor", level.name, e.pos);
             }
         }
-        for (e, y) in enemies.iter().zip(start_y) {
-            assert_eq!(e.pos.y, y, "enemy spawned at {:?} left its floor", e.prev_pos);
+    }
+
+    #[test]
+    fn turns_before_walking_into_spikes() {
+        let map = Tilemap::from_ascii(&["#.....^.", "########"]);
+        let mut e = Enemy::spawn_at_feet(feet_on_row(2.0, 1.0));
+        for _ in 0..1000 {
+            e.update(&map, DT);
+            assert!(e.pos.x + ENEMY_W <= 6.0 * TILE_SIZE, "walked into the spikes");
         }
     }
 
