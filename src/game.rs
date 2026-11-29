@@ -169,7 +169,10 @@ impl Game {
     fn respawn(&mut self) {
         let level = &self.levels[self.level_index];
         self.player = Player::spawn_at_feet(self.respawn_feet);
-        self.enemies = level.enemy_spawns.iter().map(|&feet| Enemy::spawn_at_feet(feet)).collect();
+        let walkers = level.enemy_spawns.iter().map(|&feet| Enemy::spawn_at_feet(feet));
+        let spikies = level.spiky_spawns.iter().map(|&feet| Enemy::spawn_spiky(feet));
+        let flyers = level.flyers.iter().map(Enemy::spawn_flyer);
+        self.enemies = walkers.chain(spikies).chain(flyers).collect();
         self.platforms = level.platforms.iter().map(Platform::new).collect();
         self.camera = FollowCamera::new(self.player.center(), VIEW_SIZE, level.map.pixel_size());
         self.fx.clear();
@@ -411,15 +414,17 @@ pub mod tests {
     pub const IDLE: Input = Input { left: false, right: false, jump_held: false, jump_pressed: false };
     const PRESS: Input = Input { left: false, right: false, jump_held: true, jump_pressed: true };
 
-    /// A level from ASCII art. Tiles: '#' solid, '^' spikes. Objects (each in an empty
-    /// cell): 'P' player start, 'E' enemy, 'X' exit and 'C' checkpoint (standing on the
-    /// cell's floor), 'o' coin (cell center).
+    /// A level from ASCII art. Tiles: '#' solid, '^' spikes, '~' lava. Objects (each in
+    /// an empty cell): 'P' player start, 'E' enemy, 'S' spiky enemy, 'X' exit and 'C'
+    /// checkpoint (standing on the cell's floor), 'o' coin (cell center).
     pub fn level_from_ascii(rows: &[&str]) -> Level {
         let mut level = Level {
             name: "Test".to_owned(),
             map: Tilemap::from_ascii(rows),
             player_spawn: Vec2::ZERO,
             enemy_spawns: Vec::new(),
+            spiky_spawns: Vec::new(),
+            flyers: Vec::new(),
             exit: Vec2::ZERO,
             checkpoints: Vec::new(),
             coins: Vec::new(),
@@ -431,6 +436,7 @@ pub mod tests {
                 match c {
                     'P' => level.player_spawn = feet,
                     'E' => level.enemy_spawns.push(feet),
+                    'S' => level.spiky_spawns.push(feet),
                     'X' => level.exit = feet,
                     'C' => level.checkpoints.push(feet),
                     'o' => level.coins.push(feet - vec2(0.0, TILE_SIZE / 2.0)),
