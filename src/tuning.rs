@@ -147,6 +147,14 @@ pub const LEVEL_COMPLETE_FRAMES: u32 = 90;
 /// Frames the level name stays on screen when a level starts.
 pub const LEVEL_TITLE_FRAMES: u32 = 150;
 
+/// Start screen: while left/right is held, the level selection moves once every this
+/// many frames.
+pub const MENU_REPEAT_FRAMES: u32 = 12;
+
+/// Start screen: how fast the camera drifts across the level behind the title.
+/// Higher = faster; at 0.25 a full sweep there and back takes about 25 seconds.
+pub const TITLE_PAN_SPEED: f32 = 0.25;
+
 // ---------------------------------------------------------------------------
 // Enemy
 // ---------------------------------------------------------------------------

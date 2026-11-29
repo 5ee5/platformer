@@ -13,16 +13,19 @@ Run tests with `cargo test`.
 | Key                   | Action                                  |
 |-----------------------|-----------------------------------------|
 | A / D or ← / →        | Move                                    |
-| Space / Z / W / ↑     | Jump (hold = higher)                    |
+| Space / Z / W / ↑     | Jump (hold = higher); start a level from the start screen |
+| ← / → on start screen | Pick a level                            |
+| Esc                   | Back to the start screen                |
 | R                     | Reload levels from disk, restart this one |
 | F2 / F3               | Previous / next level (for testing)     |
 | F1                    | Toggle debug overlay                    |
 
 ## Levels
 
-All levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`, loaded
-at runtime (relative to the directory you run from). They're played in the order of
-LDtk's level list. Edit in LDtk, save, and press R in game.
+All 10 levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`,
+loaded at runtime (relative to the directory you run from). They're played in the order
+of LDtk's level list, and the start screen lets you jump to any of them. Edit in LDtk,
+save, and press R in game.
 
 Each level needs:
 
