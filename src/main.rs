@@ -1,6 +1,7 @@
 mod camera;
 mod collision;
 mod debug;
+mod enemy;
 mod input;
 mod level;
 mod player;
@@ -10,6 +11,7 @@ use macroquad::prelude::*;
 
 use camera::FollowCamera;
 use collision::Tilemap;
+use enemy::{check_player_hit, Enemy, PlayerHit};
 use input::Input;
 use level::Level;
 use player::Player;
@@ -28,35 +30,63 @@ fn window_conf() -> Conf {
     }
 }
 
-/// Everything that gets reset when the level restarts.
+/// The level plus everything that moves in it.
 struct Game {
     level: Level,
     player: Player,
+    enemies: Vec<Enemy>,
     camera: FollowCamera,
+    /// How many times the level restarted (died or fell out). Shown in the debug overlay.
+    restarts: u32,
 }
 
 impl Game {
     fn new(level: Level, view_size: Vec2) -> Self {
-        let player = Player::spawn_at_feet(level.player_spawn);
-        let camera = FollowCamera::new(player.center(), view_size, level.map.pixel_size());
-        Game { level, player, camera }
+        let (player, enemies, camera) = Game::spawn(&level, view_size);
+        Game { level, player, enemies, camera, restarts: 0 }
     }
 
-    fn respawn(&mut self, view_size: Vec2) {
-        self.player = Player::spawn_at_feet(self.level.player_spawn);
-        // Snap rather than pan all the way back across the level.
-        self.camera = FollowCamera::new(self.player.center(), view_size, self.level.map.pixel_size());
+    /// Fresh player, enemies and camera at the level's spawn points. The camera snaps
+    /// to the player rather than panning all the way back across the level.
+    fn spawn(level: &Level, view_size: Vec2) -> (Player, Vec<Enemy>, FollowCamera) {
+        let player = Player::spawn_at_feet(level.player_spawn);
+        let enemies = level.enemy_spawns.iter().map(|&feet| Enemy::spawn_at_feet(feet)).collect();
+        let camera = FollowCamera::new(player.center(), view_size, level.map.pixel_size());
+        (player, enemies, camera)
+    }
+
+    fn restart(&mut self, view_size: Vec2) {
+        (self.player, self.enemies, self.camera) = Game::spawn(&self.level, view_size);
+        self.restarts += 1;
     }
 
     fn step(&mut self, input: &Input, view_size: Vec2) {
-        self.player.update(input, &self.level.map, DT);
+        let map = &self.level.map;
+        self.player.update(input, map, DT);
+        for enemy in &mut self.enemies {
+            enemy.update(map, DT);
+        }
+        self.enemies.retain(|e| !e.is_gone(map));
 
-        // Fell out the bottom of the level.
-        if self.player.pos.y > self.level.map.pixel_size().y {
-            self.respawn(view_size);
+        let mut hurt = false;
+        for enemy in &mut self.enemies {
+            match check_player_hit(&self.player, enemy) {
+                PlayerHit::Stomp => {
+                    enemy.stomp();
+                    self.player.bounce();
+                }
+                PlayerHit::Hurt => hurt = true,
+                PlayerHit::None => {}
+            }
         }
 
-        self.camera.update(self.player.center(), view_size, self.level.map.pixel_size());
+        let fell_out = self.player.pos.y > map.pixel_size().y;
+        if hurt || fell_out {
+            self.restart(view_size);
+            return;
+        }
+
+        self.camera.update(self.player.center(), view_size, map.pixel_size());
     }
 }
 
@@ -100,6 +130,17 @@ fn draw_tilemap(map: &Tilemap) {
                 draw_rectangle(tx as f32 * TILE_SIZE, ty as f32 * TILE_SIZE, TILE_SIZE, TILE_SIZE, COLOR_TILE);
             }
         }
+    }
+}
+
+fn draw_enemy(enemy: &Enemy, alpha: f32) {
+    let pos = enemy.prev_pos.lerp(enemy.pos, alpha);
+    if enemy.is_alive() {
+        draw_rectangle(pos.x, pos.y, ENEMY_W, ENEMY_H, COLOR_ENEMY);
+    } else {
+        // Squashed: a flat, slightly wider pancake sitting on the same floor.
+        let h = ENEMY_H / 3.0;
+        draw_rectangle(pos.x - 1.0, pos.y + ENEMY_H - h, ENEMY_W + 2.0, h, COLOR_ENEMY);
     }
 }
 
@@ -184,21 +225,118 @@ async fn main() {
         let camera_center = game.camera.prev_center.lerp(game.camera.center, alpha);
         set_camera(&world_camera(camera_center));
         draw_tilemap(&game.level.map);
+        for enemy in &game.enemies {
+            draw_enemy(enemy, alpha);
+        }
         draw_rectangle(player_draw_pos.x, player_draw_pos.y, PLAYER_W, PLAYER_H, COLOR_PLAYER);
         if show_debug {
-            debug::draw_world(player, &game.level, &game.camera);
+            debug::draw_world(player, &game.enemies, &game.level, &game.camera);
         }
 
         set_default_camera();
         if show_debug {
-            debug::draw_text_panel(player, &last_input, &game.camera);
+            debug::draw_text_panel(player, &last_input, &game.camera, game.enemies.len(), game.restarts);
         }
         if let Some((message, shown_at)) = &reload_error {
             if get_time() - shown_at < 5.0 {
-                draw_text(&format!("Reload failed: {message}"), 16.0, screen_height() - 16.0, 20.0, COLOR_DEBUG_CONTACT);
+                draw_text(format!("Reload failed: {message}"), 16.0, screen_height() - 16.0, 20.0, COLOR_DEBUG_CONTACT);
             }
         }
 
         next_frame().await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const VIEW: Vec2 = Vec2::new(320.0, 180.0);
+    const IDLE: Input = Input { left: false, right: false, jump_held: false, jump_pressed: false };
+
+    fn shipped_game() -> Game {
+        Game::new(level::parse_ldtk(include_str!("../assets/levels/test.ldtk")).unwrap(), VIEW)
+    }
+
+    /// Index of the enemy closest to tile column `tx`.
+    fn enemy_near_column(game: &Game, tx: f32) -> usize {
+        let x = tx * TILE_SIZE;
+        (0..game.enemies.len())
+            .min_by(|&a, &b| {
+                let da = (game.enemies[a].pos.x - x).abs();
+                let db = (game.enemies[b].pos.x - x).abs();
+                da.total_cmp(&db)
+            })
+            .unwrap()
+    }
+
+    #[test]
+    fn standing_still_at_spawn_is_safe() {
+        let mut game = shipped_game();
+        for _ in 0..3000 {
+            game.step(&IDLE, VIEW);
+        }
+        assert_eq!(game.restarts, 0);
+    }
+
+    #[test]
+    fn dropping_onto_an_enemy_stomps_it_and_bounces() {
+        let mut game = shipped_game();
+        // The enemy on the island between the two gaps. Hover the player above it.
+        let i = enemy_near_column(&game, 13.0);
+        let target = game.enemies[i].pos;
+        game.player.pos = target + vec2((ENEMY_W - PLAYER_W) / 2.0, -PLAYER_H - 20.0);
+        game.player.prev_pos = game.player.pos;
+
+        let mut stomped = false;
+        for _ in 0..60 {
+            game.step(&IDLE, VIEW);
+            if !game.enemies[i].is_alive() {
+                stomped = true;
+                assert_eq!(game.player.vel.y, -STOMP_BOUNCE_SPEED, "player should bounce");
+                break;
+            }
+        }
+        assert!(stomped);
+        assert_eq!(game.restarts, 0, "a stomp must not hurt the player");
+
+        for _ in 0..=ENEMY_SQUASH_FRAMES {
+            game.step(&IDLE, VIEW);
+        }
+        assert_eq!(game.enemies.len(), game.level.enemy_spawns.len() - 1, "squashed enemy is removed");
+        assert_eq!(game.restarts, 0);
+    }
+
+    #[test]
+    fn walking_into_an_enemy_restarts_the_level() {
+        let mut game = shipped_game();
+        game.enemies.pop(); // pretend one was already stomped; a restart must bring it back
+        let i = enemy_near_column(&game, 13.0);
+        let enemy = &game.enemies[i];
+        // Stand on the same floor, just ahead of it (it starts out walking right).
+        game.player.pos = vec2(enemy.pos.x + ENEMY_W + 2.0, enemy.pos.y + ENEMY_H - PLAYER_H);
+        game.player.prev_pos = game.player.pos;
+
+        for _ in 0..60 {
+            game.step(&IDLE, VIEW);
+            if game.restarts > 0 {
+                break;
+            }
+        }
+        assert_eq!(game.restarts, 1);
+        assert_eq!(game.player.pos, Player::spawn_at_feet(game.level.player_spawn).pos);
+        assert_eq!(game.enemies.len(), game.level.enemy_spawns.len(), "enemies are restored");
+    }
+
+    #[test]
+    fn falling_out_of_the_level_restarts() {
+        let mut game = shipped_game();
+        // Above the first gap (tiles 10-11).
+        game.player.pos = vec2(10.0 * TILE_SIZE + 2.0, 12.0 * TILE_SIZE);
+        game.player.prev_pos = game.player.pos;
+        for _ in 0..120 {
+            game.step(&IDLE, VIEW);
+        }
+        assert_eq!(game.restarts, 1);
     }
 }

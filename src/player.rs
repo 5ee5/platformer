@@ -50,6 +50,14 @@ impl Player {
         self.pos + self.size() / 2.0
     }
 
+    /// Bounce off a stomped enemy.
+    pub fn bounce(&mut self) {
+        self.vel.y = -STOMP_BOUNCE_SPEED;
+        self.grounded = false;
+        // The bounce isn't a jump, so releasing the button shouldn't cut it short.
+        self.jump_cut_available = false;
+    }
+
     /// Advance the player by one physics tick.
     pub fn update(&mut self, input: &Input, map: &Tilemap, dt: f32) {
         self.prev_pos = self.pos;

@@ -28,7 +28,9 @@ The loader reads the first level in the project and expects:
 - one `PlayerStart` entity and any number of `Enemy` entities (on any layer)
 - "Save levels to separate files" turned off
 
-Outside the level, the left, right and top edges count as solid. Falling off the bottom respawns you.
+Outside the level, the left, right and top edges count as solid. Falling off the bottom,
+or touching an enemy anywhere except from above, restarts the level. Landing on an enemy
+stomps it and bounces you.
 
 ## Tuning
 

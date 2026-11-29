@@ -111,11 +111,37 @@ pub const COYOTE_FRAMES: u32 = 6;
 pub const JUMP_BUFFER_FRAMES: u32 = 6;
 
 // ---------------------------------------------------------------------------
+// Enemy
+// ---------------------------------------------------------------------------
+
+/// Enemy collision box width in px.
+pub const ENEMY_W: f32 = 14.0;
+/// Enemy collision box height in px.
+pub const ENEMY_H: f32 = 12.0;
+
+/// Enemy walking speed in px/s. Enemies use the same GRAVITY and MAX_FALL_SPEED
+/// as the player.
+pub const ENEMY_SPEED: f32 = 30.0;
+
+/// Upward speed given to the player after stomping an enemy (px/s).
+/// Peak bounce height ≈ STOMP_BOUNCE_SPEED² / (2 · GRAVITY) ≈ 31 px.
+pub const STOMP_BOUNCE_SPEED: f32 = 260.0;
+
+/// How far below the enemy's top edge (px) the player's feet may have been on the
+/// previous frame and still count as a stomp. Larger = more forgiving stomps;
+/// too large and brushing the enemy's upper side counts as a stomp.
+pub const STOMP_TOLERANCE: f32 = 4.0;
+
+/// How many frames a stomped enemy stays on screen (flattened) before disappearing.
+pub const ENEMY_SQUASH_FRAMES: u32 = 20;
+
+// ---------------------------------------------------------------------------
 // Colors (placeholder art)
 // ---------------------------------------------------------------------------
 
 pub const COLOR_BACKGROUND: Color = Color::new(0.10, 0.11, 0.16, 1.0);
 pub const COLOR_PLAYER: Color = Color::new(0.95, 0.75, 0.25, 1.0);
+pub const COLOR_ENEMY: Color = Color::new(0.88, 0.28, 0.28, 1.0);
 pub const COLOR_TILE: Color = Color::new(0.35, 0.38, 0.48, 1.0);
 /// Debug overlay: the player's collision box.
 pub const COLOR_DEBUG_BOX: Color = Color::new(0.2, 1.0, 0.4, 1.0);
@@ -127,3 +153,5 @@ pub const COLOR_DEBUG_CONTACT: Color = Color::new(1.0, 0.25, 0.25, 1.0);
 pub const COLOR_DEBUG_SPAWN: Color = Color::new(1.0, 0.4, 1.0, 1.0);
 /// Debug overlay: camera center, and a line to the point it's following.
 pub const COLOR_DEBUG_CAMERA: Color = Color::new(1.0, 1.0, 0.3, 0.8);
+/// Debug overlay: enemy collision boxes, facing direction and ledge probe.
+pub const COLOR_DEBUG_ENEMY: Color = Color::new(1.0, 0.6, 0.1, 1.0);

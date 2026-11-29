@@ -3,6 +3,7 @@
 use macroquad::prelude::*;
 
 use crate::camera::FollowCamera;
+use crate::enemy::Enemy;
 use crate::input::Input;
 use crate::level::Level;
 use crate::player::Player;
@@ -12,7 +13,7 @@ use crate::tuning::*;
 ///
 /// Boxes are drawn at the true physics position (not the interpolated render
 /// position), because that's what collision actually used.
-pub fn draw_world(player: &Player, level: &Level, camera: &FollowCamera) {
+pub fn draw_world(player: &Player, enemies: &[Enemy], level: &Level, camera: &FollowCamera) {
     let map = &level.map;
 
     // Outline the solid tiles in a small window around the player.
@@ -32,6 +33,17 @@ pub fn draw_world(player: &Player, level: &Level, camera: &FollowCamera) {
     for p in spawns {
         draw_line(p.x - 3.0, p.y - 3.0, p.x + 3.0, p.y + 3.0, 1.0, COLOR_DEBUG_SPAWN);
         draw_line(p.x - 3.0, p.y + 3.0, p.x + 3.0, p.y - 3.0, 1.0, COLOR_DEBUG_SPAWN);
+    }
+
+    // Enemies: box, an arrow line for walking direction, and the ledge-probe point.
+    for e in enemies {
+        draw_rectangle_lines(e.pos.x, e.pos.y, ENEMY_W, ENEMY_H, 1.0, COLOR_DEBUG_ENEMY);
+        if e.is_alive() {
+            let mid = e.pos + e.size() / 2.0;
+            draw_line(mid.x, mid.y, mid.x + e.dir * 8.0, mid.y, 1.0, COLOR_DEBUG_ENEMY);
+            let probe = e.ledge_probe();
+            draw_rectangle(probe.x - 1.0, probe.y - 1.0, 2.0, 2.0, COLOR_DEBUG_ENEMY);
+        }
     }
 
     // Camera center vs. what it's chasing (the player's center).
@@ -61,7 +73,7 @@ pub fn draw_world(player: &Player, level: &Level, camera: &FollowCamera) {
 }
 
 /// Draw the text panel. Call while the default (screen-space) camera is active.
-pub fn draw_text_panel(player: &Player, input: &Input, camera: &FollowCamera) {
+pub fn draw_text_panel(player: &Player, input: &Input, camera: &FollowCamera, enemy_count: usize, restarts: u32) {
     let c = player.contacts;
     let flag = |on: bool, name: &'static str| if on { name } else { "-" };
     let lines = [
@@ -81,6 +93,8 @@ pub fn draw_text_panel(player: &Player, input: &Input, camera: &FollowCamera) {
             flag(c.bottom, "B")
         ),
         format!("camera     {:7.1} {:7.1}", camera.center.x, camera.center.y),
+        format!("enemies    {}", enemy_count),
+        format!("restarts   {}", restarts),
     ];
 
     let line_h = 20.0;

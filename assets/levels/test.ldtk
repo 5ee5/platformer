@@ -274,7 +274,7 @@
 						{
 							"__identifier": "Enemy",
 							"__grid": [
-								6,
+								13,
 								13
 							],
 							"__pivot": [
@@ -289,11 +289,11 @@
 							"height": 12,
 							"defUid": 4,
 							"px": [
-								104,
+								216,
 								224
 							],
 							"fieldInstances": [],
-							"__worldX": 104,
+							"__worldX": 216,
 							"__worldY": 224
 						},
 						{
