@@ -45,7 +45,7 @@ fn rect(x: f32, y: f32, w: f32, h: f32, color: Color) {
 // --- Level ---------------------------------------------------------------------------
 
 /// Draw the tiles that are on screen.
-pub fn draw_level(map: &Tilemap, view_top_left: Vec2, palette: &Palette) {
+pub fn draw_level(map: &Tilemap, view_top_left: Vec2, palette: &Palette, tick: u64) {
     let first_tx = (view_top_left.x / TILE_SIZE).floor() as i32;
     let first_ty = (view_top_left.y / TILE_SIZE).floor() as i32;
     let cols = (VIEW_WIDTH / TILE_SIZE) as i32 + 1;
@@ -59,6 +59,7 @@ pub fn draw_level(map: &Tilemap, view_top_left: Vec2, palette: &Palette) {
             match map.tile(tx, ty) {
                 Tile::Solid => draw_tile(map, tx, ty, palette),
                 Tile::Spikes => draw_spikes(map, tx, ty),
+                Tile::Lava => draw_lava(map, tx, ty, tick),
                 Tile::Empty => {}
             }
         }
@@ -143,6 +144,41 @@ fn draw_spikes(map: &Tilemap, tx: i32, ty: i32) {
                 rect(left + w / 2.0, row_y, w / 2.0, 1.0, COLOR_SPIKE_SHADE);
             }
         }
+    }
+}
+
+/// Lava: a pool that darkens with depth, a bright surface a couple of pixels down from
+/// the tile's top (the rest is glowing air), ripples drifting along the surface, and
+/// bubbles that rise and pop.
+fn draw_lava(map: &Tilemap, tx: i32, ty: i32, tick: u64) {
+    let (x, y) = (tx as f32 * TILE_SIZE, ty as f32 * TILE_SIZE);
+    let s = TILE_SIZE;
+    let surface = map.tile(tx, ty - 1) != Tile::Lava;
+    if !surface {
+        rect(x, y, s, s / 2.0, COLOR_LAVA);
+        rect(x, y + s / 2.0, s, s / 2.0, COLOR_LAVA_DEEP);
+        return;
+    }
+    rect(x, y + 2.0, s, 6.0, COLOR_LAVA);
+    rect(x, y + 8.0, s, s - 8.0, COLOR_LAVA_DEEP);
+    rect(x, y + 2.0, s, 2.0, COLOR_LAVA_BRIGHT);
+    // Ripples: short bright streaks sliding along the surface, at a different speed in
+    // each tile so the pool doesn't move in lockstep.
+    for k in 0..2 {
+        let speed = 3 + (hash2(tx, ty, 80 + k) * 4.0) as u64;
+        let offset = (hash2(tx, ty, 82 + k) * 16.0) as u64;
+        let px = ((tick / speed + offset) % 14) as f32;
+        rect(x + px, y + 2.0, 3.0, 1.0, COLOR_LAVA_GLOW);
+    }
+    // A bubble every couple of seconds: rises through the pool, then pops on top.
+    let period = 100 + (hash2(tx, ty, 84) * 80.0) as u64;
+    let phase = (tick + (hash2(tx, ty, 85) * 200.0) as u64) % period;
+    let bx = x + 2.0 + (hash2(tx, ty, 86) * 10.0).floor();
+    if phase < 24 {
+        rect(bx, y + 12.0 - (phase / 4) as f32, 2.0, 2.0, COLOR_LAVA_BRIGHT);
+    } else if phase < 30 {
+        rect(bx - 1.0, y + 1.0, 1.0, 1.0, COLOR_LAVA_GLOW); // pop
+        rect(bx + 2.0, y, 1.0, 1.0, COLOR_LAVA_GLOW);
     }
 }
 

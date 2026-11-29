@@ -277,7 +277,7 @@ impl Game {
             return;
         }
 
-        let mut hurt = level.map.touches_spikes(pos, size);
+        let mut hurt = level.map.touches_hazard(pos, size);
         for enemy in &mut self.enemies {
             match check_player_hit(&self.player, enemy) {
                 PlayerHit::Stomp => {
@@ -654,31 +654,55 @@ pub mod tests {
         tile_below || platform_below
     }
 
-    /// The summit's ferries, played in real time with the platforms moving: a player
-    /// who never jumps and only walks right when there's something to step onto must
-    /// get from the second checkpoint to the third. That only works if every ferry
-    /// really comes flush with the stop it leaves from and the one it goes to.
-    #[test]
-    fn summit_ferries_can_be_crossed_in_real_time_without_jumping() {
+    /// Play a stretch of a shipped level in real time, with the platforms moving, as a
+    /// player who never jumps: walk right only when there's ground or a platform to step
+    /// onto, otherwise wait. Starts at the `start`-th checkpoint from the left (None =
+    /// the level start) and must reach `done` without dying. This only works if every
+    /// ferry really comes flush with the stop it leaves from and the one it goes to.
+    fn cross_without_jumping(level_name: &str, start: Option<usize>, done: impl Fn(&Game) -> bool) {
         let levels = level::parse_ldtk(level::WORLD_JSON).unwrap();
-        let index = levels.iter().position(|l| l.name == "The summit").unwrap();
+        let index = levels.iter().position(|l| l.name == level_name).unwrap();
         let mut game = Game::starting_at(levels, index);
-        // Checkpoints in left-to-right order (the level file doesn't promise an order).
-        let mut by_x: Vec<usize> = (0..game.level().checkpoints.len()).collect();
-        by_x.sort_by(|&a, &b| game.level().checkpoints[a].x.total_cmp(&game.level().checkpoints[b].x));
-        let (second, third) = (by_x[1], by_x[2]);
-        game.respawn_feet = game.level().checkpoints[second];
-        game.active_checkpoint = Some(second);
-        game.respawn();
-        for _ in 0..6000 {
+        if let Some(n) = start {
+            // Checkpoints in left-to-right order (the level file doesn't promise an order).
+            let mut by_x: Vec<usize> = (0..game.level().checkpoints.len()).collect();
+            by_x.sort_by(|&a, &b| game.level().checkpoints[a].x.total_cmp(&game.level().checkpoints[b].x));
+            game.respawn_feet = game.level().checkpoints[by_x[n]];
+            game.active_checkpoint = Some(by_x[n]);
+            game.respawn();
+        }
+        for _ in 0..12_000 {
             let input = if support_ahead(&game) { run(true) } else { IDLE };
             game.step(&input);
-            assert_eq!(game.phase, Phase::Playing, "died at {:?}", game.player.pos);
-            if game.active_checkpoint == Some(third) {
+            assert!(!matches!(game.phase, Phase::Dying { .. }), "{level_name}: died at {:?}", game.player.pos);
+            if done(&game) {
                 return;
             }
         }
-        panic!("didn't reach the third checkpoint; stuck at {:?}", game.player.pos);
+        panic!("{level_name}: stuck at {:?}", game.player.pos);
+    }
+
+    /// The checkpoint `n`-th from the left is the active one.
+    fn reached_checkpoint(game: &Game, n: usize) -> bool {
+        let checkpoints = &game.level().checkpoints;
+        let mut xs: Vec<f32> = checkpoints.iter().map(|c| c.x).collect();
+        xs.sort_by(f32::total_cmp);
+        game.active_checkpoint.is_some_and(|i| checkpoints[i].x == xs[n])
+    }
+
+    #[test]
+    fn summit_ferries_can_be_crossed_in_real_time_without_jumping() {
+        cross_without_jumping("The summit", Some(1), |g| reached_checkpoint(g, 2));
+    }
+
+    #[test]
+    fn volcano_ferries_can_be_crossed_in_real_time_without_jumping() {
+        cross_without_jumping("Heart of the volcano", Some(1), |g| reached_checkpoint(g, 2));
+    }
+
+    #[test]
+    fn ferry_crossing_can_be_finished_in_real_time_without_jumping() {
+        cross_without_jumping("Ferry crossing", None, |g| matches!(g.phase, Phase::LevelComplete { .. }));
     }
 
     #[test]

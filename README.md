@@ -22,14 +22,14 @@ Run tests with `cargo test`.
 
 ## Levels
 
-All 20 levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`,
+All 30 levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`,
 loaded at runtime (relative to the directory you run from). They're played in the order
 of LDtk's level list, and the start screen lets you jump to any of them. Edit in LDtk,
 save, and press R in game.
 
 Each level needs:
 
-- an IntGrid layer named `Collision` with a 16 px grid: value 1 = solid, 2 = spikes
+- an IntGrid layer named `Collision` with a 16 px grid: value 1 = solid, 2 = spikes, 3 = lava
 - one `PlayerStart` and one `Exit` entity
 
 and can have any number of:
@@ -41,7 +41,7 @@ and can have any number of:
   where its top-left corner should travel to. You can jump up through it and land on top.
 
 "Save levels to separate files" must be turned off. Outside a level, the left, right and
-top edges count as solid. Falling off the bottom, touching spikes, or touching an enemy
+top edges count as solid. Falling off the bottom, touching spikes or lava, or touching an enemy
 anywhere except from above sends you back to the last checkpoint.
 
 `cargo test` also checks that every level can be finished with every coin collected,
@@ -60,7 +60,7 @@ shake, hitstop, death fade) and the color palette.
 
 Every 10 levels share a scene with its own sky, background and tile colors: levels 1–10
 are dusk ruins (moon, stars, mossy stone), 11–20 a beach (sun, clouds, sea, palm trees,
-sand). Scenes are defined in `src/theme.rs`; levels after the last scene cycle back to
+sand), 21–30 lava caves (stalactites, a glowing lava sea, embers, volcanic rock). Scenes are defined in `src/theme.rs`; levels after the last scene cycle back to
 the first.
 
 Everything is drawn in code from rectangles and a few circles; there are no image files.
