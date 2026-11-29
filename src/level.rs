@@ -1,27 +1,53 @@
-//! Loading levels from LDtk project files (https://ldtk.io).
+//! Loading levels from an LDtk project file (https://ldtk.io).
 //!
 //! We only deserialize the handful of fields we use and ignore the rest, so this
-//! keeps working across LDtk versions as long as these fields exist. The loader expects:
-//! - an IntGrid layer named `Collision`, where any non-zero value is a solid tile
-//! - an Entities layer containing one `PlayerStart` and any number of `Enemy` entities
+//! keeps working across LDtk versions as long as these fields exist. Every level in
+//! the project is loaded, in the order of LDtk's level list. Each level needs:
+//! - an IntGrid layer named `Collision`: value 1 = solid, 2 = spikes, 0 = empty
+//!   (any other value counts as solid)
+//! - one `PlayerStart` and one `Exit` entity, on any layer
+//! - optionally `Enemy`, `Coin`, `Checkpoint` and `MovingPlatform` entities. A
+//!   MovingPlatform has a Point field named `end`: the grid cell its top-left corner
+//!   travels to. Without one it stays put.
 //! - the grid size to match `TILE_SIZE`
 
 use macroquad::math::{vec2, Vec2};
 use serde::Deserialize;
 
-use crate::collision::Tilemap;
-use crate::tuning::TILE_SIZE;
+use crate::collision::{Tile, Tilemap};
+use crate::platform::PlatformDef;
+use crate::tuning::*;
 
 pub const COLLISION_LAYER: &str = "Collision";
 pub const PLAYER_START: &str = "PlayerStart";
 pub const ENEMY: &str = "Enemy";
+pub const EXIT: &str = "Exit";
+pub const CHECKPOINT: &str = "Checkpoint";
+pub const COIN: &str = "Coin";
+pub const MOVING_PLATFORM: &str = "MovingPlatform";
+pub const PLATFORM_END_FIELD: &str = "end";
+
+/// The shipped levels, for tests.
+#[cfg(test)]
+pub const WORLD_JSON: &str = include_str!("../assets/levels/world.ldtk");
 
 pub struct Level {
+    /// Shown when the level starts. From the LDtk identifier, underscores as spaces.
+    pub name: String,
     pub map: Tilemap,
-    /// Bottom-center ("feet") position of the player start.
+    /// Bottom-center ("feet") positions.
     pub player_spawn: Vec2,
-    /// Bottom-center ("feet") positions of enemies.
     pub enemy_spawns: Vec<Vec2>,
+    pub exit: Vec2,
+    pub checkpoints: Vec<Vec2>,
+    /// Center of each coin.
+    pub coins: Vec<Vec2>,
+    pub platforms: Vec<PlatformDef>,
+}
+
+/// Top-left of a box of `size` standing with its bottom-center at `feet`.
+pub fn box_at_feet(feet: Vec2, size: Vec2) -> Vec2 {
+    feet - vec2(size.x / 2.0, size.y)
 }
 
 // --- The subset of the LDtk JSON format that we read. --------------------------------
@@ -67,27 +93,63 @@ struct LdtkEntity {
     pivot: [f32; 2],
     width: f32,
     height: f32,
+    #[serde(rename = "fieldInstances", default)]
+    field_instances: Vec<LdtkField>,
+}
+
+#[derive(Deserialize)]
+struct LdtkField {
+    #[serde(rename = "__identifier")]
+    identifier: String,
+    /// Depends on the field's type; a Point is `{"cx": 3, "cy": 7}` or null.
+    #[serde(rename = "__value")]
+    value: serde_json::Value,
 }
 
 impl LdtkEntity {
-    /// Bottom-center of the entity, whatever pivot it was placed with.
+    /// Top-left corner, whatever pivot it was placed with.
+    fn top_left(&self) -> Vec2 {
+        vec2(self.px[0] - self.pivot[0] * self.width, self.px[1] - self.pivot[1] * self.height)
+    }
+
     fn feet(&self) -> Vec2 {
-        let top_left = vec2(self.px[0] - self.pivot[0] * self.width, self.px[1] - self.pivot[1] * self.height);
-        top_left + vec2(self.width / 2.0, self.height)
+        self.top_left() + vec2(self.width / 2.0, self.height)
+    }
+
+    fn center(&self) -> Vec2 {
+        self.top_left() + vec2(self.width, self.height) / 2.0
+    }
+
+    /// A Point field, as the top-left pixel of the grid cell it names.
+    fn point_field(&self, name: &str, grid_size: f32) -> Option<Vec2> {
+        let value = &self.field_instances.iter().find(|f| f.identifier == name)?.value;
+        let cx = value.get("cx")?.as_f64()? as f32;
+        let cy = value.get("cy")?.as_f64()? as f32;
+        Some(vec2(cx, cy) * grid_size)
     }
 }
 
 // --- Loading ------------------------------------------------------------------------
 
-pub fn load_ldtk_file(path: &str) -> Result<Level, String> {
+pub fn load_ldtk_file(path: &str) -> Result<Vec<Level>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("can't read {path}: {e}"))?;
     parse_ldtk(&text).map_err(|e| format!("{path}: {e}"))
 }
 
-/// Parse the first level of an LDtk project.
-pub fn parse_ldtk(json: &str) -> Result<Level, String> {
+/// Parse every level of an LDtk project.
+pub fn parse_ldtk(json: &str) -> Result<Vec<Level>, String> {
     let project: LdtkProject = serde_json::from_str(json).map_err(|e| format!("invalid LDtk JSON: {e}"))?;
-    let level = project.levels.first().ok_or("project has no levels")?;
+    if project.levels.is_empty() {
+        return Err("project has no levels".to_owned());
+    }
+    project
+        .levels
+        .iter()
+        .map(|level| parse_level(level).map_err(|e| format!("level {:?}: {e}", level.identifier)))
+        .collect()
+}
+
+fn parse_level(level: &LdtkLevel) -> Result<Level, String> {
     let layers = level
         .layer_instances
         .as_ref()
@@ -96,7 +158,7 @@ pub fn parse_ldtk(json: &str) -> Result<Level, String> {
     let collision = layers
         .iter()
         .find(|l| l.identifier == COLLISION_LAYER)
-        .ok_or_else(|| format!("level {:?} has no IntGrid layer named {COLLISION_LAYER:?}", level.identifier))?;
+        .ok_or(format!("no IntGrid layer named {COLLISION_LAYER:?}"))?;
     if collision.grid_size != TILE_SIZE {
         return Err(format!("{COLLISION_LAYER} grid size is {}, expected {TILE_SIZE}", collision.grid_size));
     }
@@ -106,59 +168,97 @@ pub fn parse_ldtk(json: &str) -> Result<Level, String> {
 
     let mut map = Tilemap::new(collision.width, collision.height);
     for (i, &value) in collision.int_grid_csv.iter().enumerate() {
-        map.set_solid(i % collision.width, i / collision.width, value != 0);
+        let tile = match value {
+            0 => Tile::Empty,
+            2 => Tile::Spikes,
+            _ => Tile::Solid,
+        };
+        map.set(i % collision.width, i / collision.width, tile);
     }
 
     // Entities may live on any layer, so look through all of them.
     let entities: Vec<&LdtkEntity> = layers.iter().flat_map(|l| &l.entity_instances).collect();
-    let player_spawn = entities
-        .iter()
-        .find(|e| e.identifier == PLAYER_START)
-        .map(|e| e.feet())
-        .ok_or_else(|| format!("level {:?} has no {PLAYER_START} entity", level.identifier))?;
-    let enemy_spawns = entities.iter().filter(|e| e.identifier == ENEMY).map(|e| e.feet()).collect();
+    let all = |name: &'static str| entities.iter().filter(move |e| e.identifier == name);
+    let one = |name: &'static str| all(name).next().ok_or(format!("no {name} entity"));
 
-    Ok(Level { map, player_spawn, enemy_spawns })
+    let platforms = all(MOVING_PLATFORM)
+        .map(|e| {
+            let start = e.top_left();
+            let end = e.point_field(PLATFORM_END_FIELD, collision.grid_size).unwrap_or(start);
+            PlatformDef { start, end, size: vec2(e.width, e.height) }
+        })
+        .collect();
+
+    Ok(Level {
+        name: level.identifier.replace('_', " "),
+        player_spawn: one(PLAYER_START)?.feet(),
+        exit: one(EXIT)?.feet(),
+        enemy_spawns: all(ENEMY).map(|e| e.feet()).collect(),
+        checkpoints: all(CHECKPOINT).map(|e| e.feet()).collect(),
+        coins: all(COIN).map(|e| e.center()).collect(),
+        platforms,
+        map,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const TEST_LEVEL: &str = include_str!("../assets/levels/test.ldtk");
+    fn world() -> Vec<Level> {
+        parse_ldtk(WORLD_JSON).expect("world.ldtk should parse")
+    }
 
-    #[test]
-    fn shipped_test_level_loads() {
-        let level = parse_ldtk(TEST_LEVEL).expect("test.ldtk should parse");
-        assert_eq!((level.map.width, level.map.height), (64, 16));
-        assert_eq!(level.player_spawn, vec2(3.0 * TILE_SIZE + 8.0, 14.0 * TILE_SIZE));
-        assert_eq!(level.enemy_spawns.len(), 5);
+    fn tile(p: f32) -> i32 {
+        (p / TILE_SIZE).floor() as i32
     }
 
     #[test]
-    fn shipped_test_level_tiles_are_row_major() {
-        let map = parse_ldtk(TEST_LEVEL).unwrap().map;
-        assert!(map.is_solid(0, 5), "left wall");
-        assert!(map.is_solid(29, 11), "top of the thin 3-tile wall");
-        assert!(!map.is_solid(29, 10), "above the thin wall");
-        assert!(!map.is_solid(10, 14), "gap in the floor");
-        assert!(map.is_solid(9, 14), "floor next to the gap");
-    }
-
-    #[test]
-    fn shipped_test_level_spawns_stand_on_ground() {
-        let level = parse_ldtk(TEST_LEVEL).unwrap();
-        let tile = |p: f32| (p / TILE_SIZE).floor() as i32;
-        for feet in std::iter::once(level.player_spawn).chain(level.enemy_spawns) {
-            let (tx, ty) = (tile(feet.x), tile(feet.y - 1.0));
-            assert!(!level.map.is_solid(tx, ty), "spawn at {feet} is inside a wall");
-            assert!(level.map.is_solid(tx, ty + 1), "spawn at {feet} is floating");
+    fn shipped_world_has_named_levels() {
+        let levels = world();
+        assert!(levels.len() >= 5);
+        for level in &levels {
+            assert!(!level.name.is_empty() && !level.name.contains('_'));
+            assert!(!level.coins.is_empty(), "{}: every level should have coins", level.name);
         }
     }
 
-    /// A tiny hand-written project with one level, for error-case tests.
+    #[test]
+    fn shipped_level_objects_stand_on_ground() {
+        for level in world() {
+            let standing = std::iter::once(level.player_spawn)
+                .chain(level.enemy_spawns.iter().copied())
+                .chain(level.checkpoints.iter().copied())
+                .chain(std::iter::once(level.exit));
+            for feet in standing {
+                let (tx, ty) = (tile(feet.x), tile(feet.y - 1.0));
+                assert_eq!(level.map.tile(tx, ty), Tile::Empty, "{}: object at {feet} is inside a tile", level.name);
+                assert!(level.map.is_solid(tx, ty + 1), "{}: object at {feet} is floating", level.name);
+            }
+        }
+    }
+
+    #[test]
+    fn shipped_coins_and_platforms_are_in_open_space() {
+        for level in world() {
+            for &c in &level.coins {
+                assert_eq!(level.map.tile(tile(c.x), tile(c.y)), Tile::Empty, "{}: coin at {c} is inside a tile", level.name);
+            }
+            for p in &level.platforms {
+                for corner in [p.start, p.end] {
+                    for (x, y) in [(corner.x, corner.y), (corner.x + p.size.x - 1.0, corner.y + p.size.y - 1.0)] {
+                        let t = level.map.tile(tile(x), tile(y));
+                        assert_eq!(t, Tile::Empty, "{}: platform at {corner} overlaps a tile", level.name);
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Hand-written projects for the format details and error cases. ---
+
     fn project(layers: &str) -> String {
-        format!(r#"{{ "levels": [ {{ "identifier": "L", "layerInstances": [ {layers} ] }} ] }}"#)
+        format!(r#"{{ "levels": [ {{ "identifier": "My_level", "layerInstances": [ {layers} ] }} ] }}"#)
     }
 
     fn collision_layer(csv: &str, w: usize, h: usize) -> String {
@@ -175,31 +275,90 @@ mod tests {
         )
     }
 
-    const PLAYER_TOP_LEFT_PIVOT: &str =
-        r#"{ "__identifier": "PlayerStart", "px": [16, 0], "__pivot": [0, 0], "width": 12, "height": 14 }"#;
+    fn entity(name: &str, px: [f32; 2], pivot: [f32; 2], size: [f32; 2], fields: &str) -> String {
+        format!(
+            r#"{{ "__identifier": "{name}", "px": [{}, {}], "__pivot": [{}, {}], "width": {}, "height": {},
+                 "fieldInstances": [{fields}] }}"#,
+            px[0], px[1], pivot[0], pivot[1], size[0], size[1]
+        )
+    }
+
+    fn player_and_exit() -> String {
+        format!(
+            "{},{}",
+            entity(PLAYER_START, [16.0, 0.0], [0.0, 0.0], [12.0, 14.0], ""),
+            entity(EXIT, [8.0, 32.0], [0.5, 1.0], [16.0, 24.0], "")
+        )
+    }
+
+    fn single_level(entities: &str, csv: &str) -> Result<Level, String> {
+        let json = project(&format!("{},{}", entity_layer(entities), collision_layer(csv, 2, 2)));
+        parse_ldtk(&json).map(|mut levels| levels.remove(0))
+    }
 
     #[test]
-    fn spawn_is_feet_position_regardless_of_pivot() {
-        let json = project(&format!("{},{}", entity_layer(PLAYER_TOP_LEFT_PIVOT), collision_layer("0,0,0,0", 2, 2)));
-        let level = parse_ldtk(&json).unwrap();
-        assert_eq!(level.player_spawn, vec2(16.0 + 6.0, 14.0));
+    fn positions_account_for_pivot() {
+        let level = single_level(&player_and_exit(), "0,0,0,0").unwrap();
+        assert_eq!(level.player_spawn, vec2(16.0 + 6.0, 14.0), "top-left pivot -> feet");
+        assert_eq!(level.exit, vec2(8.0, 32.0), "bottom-center pivot is already the feet");
+        assert_eq!(level.name, "My level");
+    }
+
+    #[test]
+    fn intgrid_values_map_to_tiles() {
+        let level = single_level(&player_and_exit(), "0,1,2,7").unwrap();
+        assert_eq!(level.map.tile(0, 0), Tile::Empty);
+        assert_eq!(level.map.tile(1, 0), Tile::Solid);
+        assert_eq!(level.map.tile(0, 1), Tile::Spikes);
+        assert_eq!(level.map.tile(1, 1), Tile::Solid, "unknown values are solid");
+    }
+
+    #[test]
+    fn reads_coins_and_platform_end_point() {
+        let platform_end = r#"{ "__identifier": "end", "__value": { "cx": 5, "cy": 1 } }"#;
+        let entities = format!(
+            "{},{},{}",
+            player_and_exit(),
+            entity(COIN, [40.0, 40.0], [0.5, 0.5], [8.0, 8.0], ""),
+            entity(MOVING_PLATFORM, [32.0, 16.0], [0.0, 0.0], [48.0, 8.0], platform_end)
+        );
+        let level = single_level(&entities, "0,0,0,0").unwrap();
+        assert_eq!(level.coins, vec![vec2(40.0, 40.0)]);
+        assert_eq!(level.platforms[0].start, vec2(32.0, 16.0));
+        assert_eq!(level.platforms[0].end, vec2(80.0, 16.0));
+        assert_eq!(level.platforms[0].size, vec2(48.0, 8.0));
+    }
+
+    #[test]
+    fn platform_without_end_point_stays_put() {
+        let null_end = r#"{ "__identifier": "end", "__value": null }"#;
+        let entities = format!("{},{}", player_and_exit(), entity(MOVING_PLATFORM, [32.0, 16.0], [0.0, 0.0], [48.0, 8.0], null_end));
+        let level = single_level(&entities, "0,0,0,0").unwrap();
+        assert_eq!(level.platforms[0].end, level.platforms[0].start);
     }
 
     #[test]
     fn missing_collision_layer_is_an_error() {
-        let json = project(&entity_layer(PLAYER_TOP_LEFT_PIVOT));
+        let json = project(&entity_layer(&player_and_exit()));
         assert!(parse_ldtk(&json).err().expect("should fail").contains("Collision"));
     }
 
     #[test]
-    fn missing_player_start_is_an_error() {
-        let json = project(&collision_layer("0,0,0,0", 2, 2));
-        assert!(parse_ldtk(&json).err().expect("should fail").contains("PlayerStart"));
+    fn missing_player_start_or_exit_is_an_error() {
+        let only_exit = entity(EXIT, [8.0, 32.0], [0.5, 1.0], [16.0, 24.0], "");
+        assert!(single_level(&only_exit, "0,0,0,0").err().expect("should fail").contains(PLAYER_START));
+        let only_player = entity(PLAYER_START, [16.0, 0.0], [0.0, 0.0], [12.0, 14.0], "");
+        assert!(single_level(&only_player, "0,0,0,0").err().expect("should fail").contains(EXIT));
+    }
+
+    #[test]
+    fn errors_name_the_level() {
+        let err = single_level("", "0,0,0,0").err().expect("should fail");
+        assert!(err.contains("My_level"), "{err}");
     }
 
     #[test]
     fn wrong_cell_count_is_an_error() {
-        let json = project(&format!("{},{}", entity_layer(PLAYER_TOP_LEFT_PIVOT), collision_layer("0,0,0", 2, 2)));
-        assert!(parse_ldtk(&json).is_err());
+        assert!(single_level(&player_and_exit(), "0,0,0").is_err());
     }
 }

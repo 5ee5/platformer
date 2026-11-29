@@ -12,9 +12,10 @@ use macroquad::math::{vec2, Vec2};
 use macroquad::shapes::draw_rectangle;
 
 use crate::background::hash2;
-use crate::collision::Tilemap;
+use crate::collision::{Tile, Tilemap};
 use crate::effects::Particle;
 use crate::enemy::Enemy;
+use crate::platform::Platform;
 use crate::player::Player;
 use crate::tuning::*;
 
@@ -51,8 +52,13 @@ pub fn draw_level(map: &Tilemap, view_top_left: Vec2) {
     for ty in first_ty..=first_ty + rows {
         for tx in first_tx..=first_tx + cols {
             let inside_map = tx >= 0 && ty >= 0 && tx < map.width as i32 && ty < map.height as i32;
-            if inside_map && map.is_solid(tx, ty) {
-                draw_tile(map, tx, ty);
+            if !inside_map {
+                continue;
+            }
+            match map.tile(tx, ty) {
+                Tile::Solid => draw_tile(map, tx, ty),
+                Tile::Spikes => draw_spikes(map, tx, ty),
+                Tile::Empty => {}
             }
         }
     }
@@ -109,6 +115,105 @@ fn draw_tile(map: &Tilemap, tx: i32, ty: i32) {
                 }
             }
         }
+    }
+}
+
+/// Two metal teeth per tile, pointing up from the floor (or down from a ceiling).
+/// Each row of a tooth is one rectangle, narrowing toward the tip.
+fn draw_spikes(map: &Tilemap, tx: i32, ty: i32) {
+    let (x, y) = (tx as f32 * TILE_SIZE, ty as f32 * TILE_SIZE);
+    let down = map.spikes_point_down(tx, ty);
+    // Row 0 is the base; widths shrink 8, 6, 6, 4, 4, 2, 2.
+    let rows = 7;
+    for tooth in 0..2 {
+        let tooth_x = x + tooth as f32 * 8.0;
+        for r in 0..=rows {
+            let row_y = if down { y + r as f32 } else { y + TILE_SIZE - 1.0 - r as f32 };
+            if r == rows {
+                // One dark pixel caps the tip, as part of the outline.
+                rect(tooth_x + 3.0, row_y, 2.0, 1.0, COLOR_OUTLINE);
+                continue;
+            }
+            let w = 8.0 - 2.0 * ((r + 1) / 2) as f32;
+            let left = tooth_x + (8.0 - w) / 2.0;
+            rect(left - 1.0, row_y, w + 2.0, 1.0, COLOR_OUTLINE);
+            rect(left, row_y, (w / 2.0).max(1.0), 1.0, COLOR_SPIKE);
+            if w > 2.0 {
+                rect(left + w / 2.0, row_y, w / 2.0, 1.0, COLOR_SPIKE_SHADE);
+            }
+        }
+    }
+}
+
+// --- Level objects -------------------------------------------------------------------
+
+/// A spinning coin: it narrows and widens like it's turning, and bobs slightly.
+/// `index` staggers the animation so coins don't all spin in lockstep.
+pub fn draw_coin(center: Vec2, index: usize, tick: u64) {
+    let frame = (tick / 7 + index as u64 * 3) % 4;
+    let w: f32 = [6.0, 4.0, 2.0, 4.0][frame as usize];
+    let bob = if (tick / 24 + index as u64).is_multiple_of(2) { 0.0 } else { -1.0 };
+    let (cx, top) = (center.x.floor(), (center.y - 3.0 + bob).floor());
+    let left = cx - (w / 2.0).floor();
+    rect(left - 1.0, top - 1.0, w + 2.0, 8.0, COLOR_OUTLINE);
+    rect(left, top, w, 6.0, COLOR_COIN);
+    if w > 2.0 {
+        rect(left + w - 1.0, top, 1.0, 6.0, COLOR_COIN_SHADE);
+        rect(left, top, 1.0, 2.0, COLOR_COIN_LIGHT);
+    }
+}
+
+pub fn draw_platform(platform: &Platform, alpha: f32, camera_fraction: Vec2) {
+    let pos = snap(platform.prev_pos.lerp(platform.pos, alpha), camera_fraction);
+    let (w, h) = (platform.size.x, platform.size.y);
+    rect(pos.x - 1.0, pos.y - 1.0, w + 2.0, h + 2.0, COLOR_OUTLINE);
+    rect(pos.x, pos.y, w, h, COLOR_PLATFORM);
+    rect(pos.x, pos.y, w, 1.0, COLOR_PLATFORM_LIGHT);
+    rect(pos.x, pos.y + h - 2.0, w, 2.0, COLOR_PLATFORM_SHADE);
+    // Plank seams every 8 px, and a bolt at each end.
+    let mut seam = 8.0;
+    while seam < w {
+        rect(pos.x + seam, pos.y + 1.0, 1.0, h - 3.0, COLOR_PLATFORM_SHADE);
+        seam += 8.0;
+    }
+    rect(pos.x + 2.0, pos.y + 2.0, 1.0, 1.0, COLOR_OUTLINE);
+    rect(pos.x + w - 3.0, pos.y + 2.0, 1.0, 1.0, COLOR_OUTLINE);
+}
+
+/// A flag on a pole. Grey and drooping until touched, then green and waving.
+pub fn draw_checkpoint(feet: Vec2, active: bool, tick: u64) {
+    let pole_x = feet.x.floor();
+    let top = feet.y - CHECKPOINT_H;
+    rect(pole_x - 1.0, top - 1.0, 3.0, CHECKPOINT_H + 1.0, COLOR_OUTLINE);
+    rect(pole_x, top, 1.0, CHECKPOINT_H, COLOR_FLAG_POLE);
+    rect(pole_x - 2.0, feet.y - 2.0, 5.0, 2.0, COLOR_OUTLINE); // base
+    if active {
+        // Two frames of a wave: the flag's tip lifts a pixel on alternate frames.
+        let wave = if (tick / 10).is_multiple_of(2) { 0.0 } else { 1.0 };
+        rect(pole_x + 1.0, top, 7.0, 5.0, COLOR_OUTLINE);
+        rect(pole_x + 1.0, top + 1.0, 5.0, 3.0, COLOR_FLAG_ACTIVE);
+        rect(pole_x + 6.0, top + 1.0 + wave, 1.0, 2.0, COLOR_FLAG_ACTIVE);
+    } else {
+        rect(pole_x + 1.0, top + 1.0, 4.0, 7.0, COLOR_OUTLINE);
+        rect(pole_x + 1.0, top + 2.0, 3.0, 5.0, COLOR_FLAG_IDLE);
+    }
+}
+
+/// The exit: a stone doorway filled with shimmering light.
+pub fn draw_exit(feet: Vec2, tick: u64) {
+    let (w, h) = (EXIT_W, EXIT_H);
+    let x = (feet.x - w / 2.0).floor();
+    let y = feet.y - h;
+    rect(x - 1.0, y + 1.0, w + 2.0, h - 1.0, COLOR_OUTLINE);
+    rect(x + 1.0, y - 1.0, w - 2.0, 2.0, COLOR_OUTLINE); // rounded top corners
+    rect(x, y + 1.0, w, h - 1.0, COLOR_EXIT_FRAME);
+    rect(x + 1.0, y, w - 2.0, 1.0, COLOR_EXIT_FRAME);
+    let (ix, iy, iw, ih) = (x + 3.0, y + 3.0, w - 6.0, h - 3.0);
+    rect(ix, iy, iw, ih, COLOR_EXIT_GLOW);
+    // Bright bands drifting upward through the doorway.
+    for k in 0..3u64 {
+        let band = ((tick / 3 + k * 7) % ih as u64) as f32;
+        rect(ix, iy + ih - 1.0 - band, iw, 1.0, COLOR_EXIT_LIGHT);
     }
 }
 

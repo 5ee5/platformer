@@ -2,19 +2,22 @@
 
 use macroquad::prelude::*;
 
-use crate::camera::FollowCamera;
-use crate::enemy::Enemy;
-use crate::game::Game;
+use crate::collision::Tile;
+use crate::game::{Game, CHECKPOINT_SIZE, COIN_BOX, EXIT_SIZE};
 use crate::input::Input;
-use crate::level::Level;
-use crate::player::Player;
+use crate::level::box_at_feet;
 use crate::tuning::*;
+
+fn box_lines(pos: Vec2, size: Vec2, color: Color) {
+    draw_rectangle_lines(pos.x, pos.y, size.x, size.y, 1.0, color);
+}
 
 /// Draw collision boxes. Call while the world camera is active.
 ///
 /// Boxes are drawn at the true physics position (not the interpolated render
 /// position), because that's what collision actually used.
-pub fn draw_world(player: &Player, enemies: &[Enemy], level: &Level, camera: &FollowCamera) {
+pub fn draw_world(game: &Game) {
+    let (player, level, camera) = (&game.player, game.level(), &game.camera);
     let map = &level.map;
 
     // Outline the solid tiles in a small window around the player.
@@ -22,9 +25,14 @@ pub fn draw_world(player: &Player, enemies: &[Enemy], level: &Level, camera: &Fo
     let center_ty = ((player.pos.y + PLAYER_H / 2.0) / TILE_SIZE).floor() as i32;
     for ty in center_ty - 2..=center_ty + 2 {
         for tx in center_tx - 2..=center_tx + 2 {
-            if map.is_solid(tx, ty) {
-                let (x, y) = (tx as f32 * TILE_SIZE, ty as f32 * TILE_SIZE);
-                draw_rectangle_lines(x, y, TILE_SIZE, TILE_SIZE, 1.0, COLOR_DEBUG_TILE);
+            match map.tile(tx, ty) {
+                Tile::Solid => box_lines(vec2(tx as f32, ty as f32) * TILE_SIZE, vec2(TILE_SIZE, TILE_SIZE), COLOR_DEBUG_TILE),
+                // Spikes: just the deadly part.
+                Tile::Spikes => {
+                    let (pos, size) = map.spike_hitbox(tx, ty);
+                    box_lines(pos, size, COLOR_DEBUG_CONTACT);
+                }
+                Tile::Empty => {}
             }
         }
     }
@@ -36,8 +44,23 @@ pub fn draw_world(player: &Player, enemies: &[Enemy], level: &Level, camera: &Fo
         draw_line(p.x - 3.0, p.y + 3.0, p.x + 3.0, p.y - 3.0, 1.0, COLOR_DEBUG_SPAWN);
     }
 
+    // Touch boxes for level objects, and each platform's path.
+    box_lines(box_at_feet(level.exit, EXIT_SIZE), EXIT_SIZE, COLOR_DEBUG_SPAWN);
+    for &flag in &level.checkpoints {
+        box_lines(box_at_feet(flag, CHECKPOINT_SIZE), CHECKPOINT_SIZE, COLOR_DEBUG_SPAWN);
+    }
+    for (i, &coin) in level.coins.iter().enumerate() {
+        if !game.coins_taken[i] {
+            box_lines(coin - COIN_BOX / 2.0, COIN_BOX, COLOR_DEBUG_SPAWN);
+        }
+    }
+    for (p, def) in game.platforms.iter().zip(&level.platforms) {
+        box_lines(p.pos, p.size, COLOR_DEBUG_BOX);
+        draw_line(def.start.x, def.start.y, def.end.x, def.end.y, 1.0, COLOR_DEBUG_CAMERA);
+    }
+
     // Enemies: box, an arrow line for walking direction, and the ledge-probe point.
-    for e in enemies {
+    for e in &game.enemies {
         draw_rectangle_lines(e.pos.x, e.pos.y, ENEMY_W, ENEMY_H, 1.0, COLOR_DEBUG_ENEMY);
         if e.is_alive() {
             let mid = e.pos + e.size() / 2.0;
@@ -96,6 +119,9 @@ pub fn draw_text_panel(game: &Game, input: &Input) {
         ),
         format!("camera     {:7.1} {:7.1}", game.camera.center.x, game.camera.center.y),
         format!("enemies    {}", game.enemies.len()),
+        format!("level      {} / {}", game.level_index + 1, game.levels.len()),
+        format!("riding     {:?}", player.riding),
+        format!("checkpoint {:?}", game.active_checkpoint),
         format!("restarts   {}", game.restarts),
         format!("phase      {:?}", game.phase),
         format!("hitstop    {}  fade {:.2}", game.hitstop, game.fade),
