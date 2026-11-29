@@ -156,6 +156,36 @@ impl Effects {
         self.add_shake(SHAKE_ON_DEATH);
     }
 
+    pub fn on_coin(&mut self, center: Vec2) {
+        self.sparkle(center, 8, COLOR_COIN_LIGHT);
+    }
+
+    pub fn on_checkpoint(&mut self, feet: Vec2) {
+        self.sparkle(feet - vec2(0.0, CHECKPOINT_H), 12, COLOR_FLAG_ACTIVE);
+    }
+
+    pub fn on_exit(&mut self, center: Vec2) {
+        self.sparkle(center, 24, COLOR_EXIT_LIGHT);
+    }
+
+    /// A ring of small bright particles that float outward and fade.
+    fn sparkle(&mut self, at: Vec2, count: u32, color: Color) {
+        for i in 0..count {
+            let angle = i as f32 / count as f32 * std::f32::consts::TAU + self.rng.range(-0.3, 0.3);
+            let speed = self.rng.range(40.0, 90.0);
+            let life = self.rng.range(16.0, 28.0) as u32;
+            self.particles.push(Particle {
+                pos: at,
+                vel: vec2(angle.cos(), angle.sin()) * speed,
+                life,
+                max_life: life,
+                size: if i % 3 == 0 { 2.0 } else { 1.0 },
+                color: if i % 2 == 0 { color } else { COLOR_EYE },
+                gravity: 40.0,
+            });
+        }
+    }
+
     fn spawn_dust(&mut self, at: Vec2, vel: Vec2) {
         let life = self.rng.range(14.0, 26.0) as u32;
         self.particles.push(Particle {

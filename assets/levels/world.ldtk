@@ -1,0 +1,2965 @@
+{
+	"__header__": {
+		"fileType": "LDtk Project JSON",
+		"app": "LDtk",
+		"doc": "https://ldtk.io/json",
+		"schema": "https://ldtk.io/files/JSON_SCHEMA.json",
+		"appAuthor": "Sebastien 'deepnight' Benard",
+		"appVersion": "1.5.3",
+		"url": "https://ldtk.io"
+	},
+	"iid": "e8e72789-1eb2-4109-a91c-2439d5ab8b4d",
+	"jsonVersion": "1.5.3",
+	"appBuildId": 473702,
+	"nextUid": 26,
+	"identifierStyle": "Capitalize",
+	"toc": [],
+	"worldLayout": "Free",
+	"worldGridWidth": 256,
+	"worldGridHeight": 256,
+	"defaultLevelWidth": 640,
+	"defaultLevelHeight": 256,
+	"defaultPivotX": 0.5,
+	"defaultPivotY": 1,
+	"defaultGridSize": 16,
+	"defaultEntityWidth": 16,
+	"defaultEntityHeight": 16,
+	"bgColor": "#40465B",
+	"defaultLevelBgColor": "#1A1C29",
+	"minifyJson": false,
+	"externalLevels": false,
+	"exportTiled": false,
+	"simplifiedExport": false,
+	"imageExportMode": "None",
+	"exportLevelBg": true,
+	"pngFilePattern": null,
+	"backupOnSave": false,
+	"backupLimit": 10,
+	"backupRelPath": null,
+	"levelNamePattern": "Level_%idx",
+	"tutorialDesc": null,
+	"customCommands": [],
+	"flags": [],
+	"worlds": [],
+	"dummyWorldIid": "c0093492-b624-4771-8845-007063771407",
+	"defs": {
+		"layers": [
+			{
+				"__type": "Entities",
+				"identifier": "Entities",
+				"type": "Entities",
+				"uid": 2,
+				"doc": null,
+				"uiColor": "#0099DB",
+				"gridSize": 16,
+				"guideGridWid": 0,
+				"guideGridHei": 0,
+				"displayOpacity": 1,
+				"inactiveOpacity": 1,
+				"hideInList": false,
+				"hideFieldsWhenInactive": false,
+				"canSelectWhenInactive": true,
+				"renderInWorldView": true,
+				"pxOffsetX": 0,
+				"pxOffsetY": 0,
+				"parallaxFactorX": 0,
+				"parallaxFactorY": 0,
+				"parallaxScaling": true,
+				"requiredTags": [],
+				"excludedTags": [],
+				"autoTilesKilledByOtherLayerUid": null,
+				"uiFilterTags": [],
+				"useAsyncRender": false,
+				"intGridValues": [],
+				"intGridValuesGroups": [],
+				"autoRuleGroups": [],
+				"autoSourceLayerDefUid": null,
+				"tilesetDefUid": null,
+				"tilePivotX": 0,
+				"tilePivotY": 0,
+				"biomeFieldUid": null
+			},
+			{
+				"__type": "IntGrid",
+				"identifier": "Collision",
+				"type": "IntGrid",
+				"uid": 1,
+				"doc": null,
+				"uiColor": "#E4A672",
+				"gridSize": 16,
+				"guideGridWid": 0,
+				"guideGridHei": 0,
+				"displayOpacity": 1,
+				"inactiveOpacity": 1,
+				"hideInList": false,
+				"hideFieldsWhenInactive": true,
+				"canSelectWhenInactive": true,
+				"renderInWorldView": true,
+				"pxOffsetX": 0,
+				"pxOffsetY": 0,
+				"parallaxFactorX": 0,
+				"parallaxFactorY": 0,
+				"parallaxScaling": true,
+				"requiredTags": [],
+				"excludedTags": [],
+				"autoTilesKilledByOtherLayerUid": null,
+				"uiFilterTags": [],
+				"useAsyncRender": false,
+				"intGridValues": [
+					{
+						"value": 1,
+						"identifier": "solid",
+						"color": "#5A6078",
+						"tile": null,
+						"groupUid": 0
+					},
+					{
+						"value": 2,
+						"identifier": "spikes",
+						"color": "#C8CCE0",
+						"tile": null,
+						"groupUid": 0
+					}
+				],
+				"intGridValuesGroups": [],
+				"autoRuleGroups": [],
+				"autoSourceLayerDefUid": null,
+				"tilesetDefUid": null,
+				"tilePivotX": 0,
+				"tilePivotY": 0,
+				"biomeFieldUid": null
+			}
+		],
+		"entities": [
+			{
+				"identifier": "PlayerStart",
+				"uid": 3,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 12,
+				"height": 14,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.6,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#F2BF40",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 1,
+				"limitScope": "PerLevel",
+				"limitBehavior": "MoveLastOne",
+				"pivotX": 0.5,
+				"pivotY": 1,
+				"fieldDefs": []
+			},
+			{
+				"identifier": "Enemy",
+				"uid": 4,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 14,
+				"height": 12,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.6,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#E04848",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 0,
+				"limitScope": "PerLevel",
+				"limitBehavior": "PreventAdding",
+				"pivotX": 0.5,
+				"pivotY": 1,
+				"fieldDefs": []
+			},
+			{
+				"identifier": "Exit",
+				"uid": 5,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 16,
+				"height": 24,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.6,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#73CCFF",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 1,
+				"limitScope": "PerLevel",
+				"limitBehavior": "MoveLastOne",
+				"pivotX": 0.5,
+				"pivotY": 1,
+				"fieldDefs": []
+			},
+			{
+				"identifier": "Checkpoint",
+				"uid": 6,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 8,
+				"height": 16,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.6,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#66E68C",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 0,
+				"limitScope": "PerLevel",
+				"limitBehavior": "PreventAdding",
+				"pivotX": 0.5,
+				"pivotY": 1,
+				"fieldDefs": []
+			},
+			{
+				"identifier": "Coin",
+				"uid": 7,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 8,
+				"height": 8,
+				"resizableX": false,
+				"resizableY": false,
+				"minWidth": null,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.6,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#FFCC33",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 0,
+				"limitScope": "PerLevel",
+				"limitBehavior": "PreventAdding",
+				"pivotX": 0.5,
+				"pivotY": 0.5,
+				"fieldDefs": []
+			},
+			{
+				"identifier": "MovingPlatform",
+				"uid": 8,
+				"tags": [],
+				"exportToToc": false,
+				"allowOutOfBounds": false,
+				"doc": null,
+				"width": 48,
+				"height": 8,
+				"resizableX": true,
+				"resizableY": false,
+				"minWidth": 16,
+				"maxWidth": null,
+				"minHeight": null,
+				"maxHeight": null,
+				"keepAspectRatio": false,
+				"tileOpacity": 1,
+				"fillOpacity": 0.6,
+				"lineOpacity": 1,
+				"hollow": false,
+				"color": "#9E7352",
+				"renderMode": "Rectangle",
+				"showName": true,
+				"tilesetId": null,
+				"tileRenderMode": "FitInside",
+				"tileRect": null,
+				"uiTileRect": null,
+				"nineSliceBorders": [],
+				"maxCount": 0,
+				"limitScope": "PerLevel",
+				"limitBehavior": "PreventAdding",
+				"pivotX": 0,
+				"pivotY": 0,
+				"fieldDefs": [
+					{
+						"identifier": "end",
+						"doc": "Grid cell the platform's top-left corner travels to.",
+						"__type": "Point",
+						"uid": 9,
+						"type": "F_Point",
+						"isArray": false,
+						"canBeNull": true,
+						"arrayMinLength": null,
+						"arrayMaxLength": null,
+						"editorDisplayMode": "PointPath",
+						"editorDisplayScale": 1,
+						"editorDisplayPos": "Above",
+						"editorLinkStyle": "ArrowsLine",
+						"editorDisplayColor": null,
+						"editorAlwaysShow": false,
+						"editorShowInWorld": true,
+						"editorCutLongValues": true,
+						"editorTextSuffix": null,
+						"editorTextPrefix": null,
+						"useForSmartColor": false,
+						"exportToToc": false,
+						"searchable": false,
+						"min": null,
+						"max": null,
+						"regex": null,
+						"acceptFileTypes": null,
+						"defaultOverride": null,
+						"textLanguageMode": null,
+						"symmetricalRef": false,
+						"autoChainRef": false,
+						"allowOutOfLevelRef": true,
+						"allowedRefs": "OnlySame",
+						"allowedRefsEntityUid": null,
+						"allowedRefTags": [],
+						"tilesetUid": null
+					}
+				]
+			}
+		],
+		"tilesets": [],
+		"enums": [],
+		"externalEnums": [],
+		"levelFields": []
+	},
+	"levels": [
+		{
+			"identifier": "First_steps",
+			"iid": "ae97ba94-d0ed-482f-8f6d-05584ef8aa38",
+			"uid": 20,
+			"worldX": 0,
+			"worldY": 0,
+			"worldDepth": 0,
+			"pxWid": 704,
+			"pxHei": 192,
+			"__bgColor": "#1A1C29",
+			"bgColor": null,
+			"useAutoIdentifier": false,
+			"bgRelPath": null,
+			"bgPos": null,
+			"bgPivotX": 0.5,
+			"bgPivotY": 0.5,
+			"__smartColor": "#8E8E98",
+			"__bgPos": null,
+			"externalRelPath": null,
+			"fieldInstances": [],
+			"layerInstances": [
+				{
+					"__identifier": "Entities",
+					"__type": "Entities",
+					"__cWid": 44,
+					"__cHei": 12,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "923a7369-94e3-4f91-9a61-dbe22e44158b",
+					"levelId": 20,
+					"layerDefUid": 2,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [],
+					"autoLayerTiles": [],
+					"seed": 3151952,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": [
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								14,
+								6
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "6513270e-269e-4d37-b2a7-4de452e6b438",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								232,
+								104
+							],
+							"fieldInstances": [],
+							"__worldX": 232,
+							"__worldY": 104
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								26,
+								6
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "d23f0824-128b-4f33-8c5c-7fd0a6a3a450",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								424,
+								104
+							],
+							"fieldInstances": [],
+							"__worldX": 424,
+							"__worldY": 104
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								13,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "9531985d-5d9d-49f8-9818-e811892f902b",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								216,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 216,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								15,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "36f675cc-81e7-4ef5-a8e2-5d940ed90475",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								248,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 248,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								20,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "6b0d549b-6f03-475a-9600-a35a099950d8",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								328,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 328,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								23,
+								7
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "8d116ece-1738-47d9-bd9c-172411e20b8f",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								376,
+								128
+							],
+							"fieldInstances": [],
+							"__worldX": 376,
+							"__worldY": 128
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								8,
+								8
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "90c192cf-d3ac-44af-8f21-ddb66cad4a26",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								136,
+								136
+							],
+							"fieldInstances": [],
+							"__worldX": 136,
+							"__worldY": 136
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								9,
+								8
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "a170b338-3926-4059-b28c-105d1fb17c23",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								152,
+								136
+							],
+							"fieldInstances": [],
+							"__worldX": 152,
+							"__worldY": 136
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								31,
+								8
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "0fd630f1-f29d-4da9-953f-48f1a09f76b5",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								504,
+								136
+							],
+							"fieldInstances": [],
+							"__worldX": 504,
+							"__worldY": 136
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								32,
+								8
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "0cb1e29c-658c-4a14-95e6-0af593bd04cf",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								520,
+								136
+							],
+							"fieldInstances": [],
+							"__worldX": 520,
+							"__worldY": 136
+						},
+						{
+							"__identifier": "PlayerStart",
+							"__grid": [
+								2,
+								9
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#F2BF40",
+							"iid": "8e81973e-0bec-47b0-b898-d190f9ebdacc",
+							"width": 12,
+							"height": 14,
+							"defUid": 3,
+							"px": [
+								40,
+								160
+							],
+							"fieldInstances": [],
+							"__worldX": 40,
+							"__worldY": 160
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								37,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "6b4cb242-4a23-4596-a217-beaddbc496cb",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								600,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 600,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Exit",
+							"__grid": [
+								40,
+								9
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#73CCFF",
+							"iid": "92276658-1e27-41c0-8a6a-63ec24ede6a4",
+							"width": 16,
+							"height": 24,
+							"defUid": 5,
+							"px": [
+								648,
+								160
+							],
+							"fieldInstances": [],
+							"__worldX": 648,
+							"__worldY": 160
+						}
+					]
+				},
+				{
+					"__identifier": "Collision",
+					"__type": "IntGrid",
+					"__cWid": 44,
+					"__cHei": 12,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "b64ce422-8c38-4b29-98f1-35d25f557203",
+					"levelId": 20,
+					"layerDefUid": 1,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,
+						1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1
+					],
+					"autoLayerTiles": [],
+					"seed": 1053424,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": []
+				}
+			],
+			"__neighbours": []
+		},
+		{
+			"identifier": "Ruins",
+			"iid": "1df9fd78-9c65-4938-ab05-37e65affb229",
+			"uid": 21,
+			"worldX": 768,
+			"worldY": 0,
+			"worldDepth": 0,
+			"pxWid": 1024,
+			"pxHei": 256,
+			"__bgColor": "#1A1C29",
+			"bgColor": null,
+			"useAutoIdentifier": false,
+			"bgRelPath": null,
+			"bgPos": null,
+			"bgPivotX": 0.5,
+			"bgPivotY": 0.5,
+			"__smartColor": "#8E8E98",
+			"__bgPos": null,
+			"externalRelPath": null,
+			"fieldInstances": [],
+			"layerInstances": [
+				{
+					"__identifier": "Entities",
+					"__type": "Entities",
+					"__cWid": 64,
+					"__cHei": 16,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "c4aaeac1-37dc-46fb-8f17-a3007e62aa0a",
+					"levelId": 21,
+					"layerDefUid": 2,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [],
+					"autoLayerTiles": [],
+					"seed": 4822307,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": [
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								35,
+								6
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "34b9b5df-9e77-49b1-8f42-05b4907a70c3",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								568,
+								104
+							],
+							"fieldInstances": [],
+							"__worldX": 1336,
+							"__worldY": 104
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								34,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "6d76b07e-881e-4162-ae2e-b1547f150524",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								552,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 1320,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								36,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "95e761d1-7731-4f10-906b-f2efc6f87718",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								584,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 1352,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								55,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "4cbd87ad-5c90-4958-b403-e430ec66a787",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								888,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 1656,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								56,
+								9
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "b2f14c94-2e05-419a-8b5c-74273f98e277",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								904,
+								160
+							],
+							"fieldInstances": [],
+							"__worldX": 1672,
+							"__worldY": 160
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								57,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "930d6eaf-14f4-433f-be7d-1bfbc7a2ea20",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								920,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 1688,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								17,
+								10
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "e00902c7-7ebf-4206-8673-47214cdd2055",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								280,
+								168
+							],
+							"fieldInstances": [],
+							"__worldX": 1048,
+							"__worldY": 168
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								18,
+								10
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "49b64a08-72e6-4c3a-babc-ed2057ee05cd",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								296,
+								168
+							],
+							"fieldInstances": [],
+							"__worldX": 1064,
+							"__worldY": 168
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								29,
+								10
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "1e398f10-12bd-4ace-baec-bd389be4bcfc",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								472,
+								168
+							],
+							"fieldInstances": [],
+							"__worldX": 1240,
+							"__worldY": 168
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								31,
+								10
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "c1d3fcff-2a3a-44d4-ab0a-18e8830e07bc",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								504,
+								168
+							],
+							"fieldInstances": [],
+							"__worldX": 1272,
+							"__worldY": 168
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								42,
+								10
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "7d2caf82-eeea-4be2-a6e8-75555790f82e",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								680,
+								168
+							],
+							"fieldInstances": [],
+							"__worldX": 1448,
+							"__worldY": 168
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								44,
+								10
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "ab1031d0-f646-41f4-8a09-7c976bf46c69",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								712,
+								176
+							],
+							"fieldInstances": [],
+							"__worldX": 1480,
+							"__worldY": 176
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								47,
+								10
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "92b1d3f2-8ede-4d7a-83ba-ea9e13deef86",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								760,
+								168
+							],
+							"fieldInstances": [],
+							"__worldX": 1528,
+							"__worldY": 168
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								10,
+								11
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "5051c1cc-d17f-4aca-a01f-5057ca02135e",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								168,
+								184
+							],
+							"fieldInstances": [],
+							"__worldX": 936,
+							"__worldY": 184
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								11,
+								11
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "98289fcd-59a5-4a7b-b1fe-e08f57124242",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								184,
+								184
+							],
+							"fieldInstances": [],
+							"__worldX": 952,
+							"__worldY": 184
+						},
+						{
+							"__identifier": "PlayerStart",
+							"__grid": [
+								3,
+								13
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#F2BF40",
+							"iid": "74c9df6a-cc01-4cdd-9474-031b7f26144b",
+							"width": 12,
+							"height": 14,
+							"defUid": 3,
+							"px": [
+								56,
+								224
+							],
+							"fieldInstances": [],
+							"__worldX": 824,
+							"__worldY": 224
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								13,
+								13
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "f1d69ed6-17f5-4837-9708-20fe119a72d1",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								216,
+								224
+							],
+							"fieldInstances": [],
+							"__worldX": 984,
+							"__worldY": 224
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								26,
+								13
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "aa05e11a-b271-4945-b95e-8229451abd81",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								424,
+								224
+							],
+							"fieldInstances": [],
+							"__worldX": 1192,
+							"__worldY": 224
+						},
+						{
+							"__identifier": "Checkpoint",
+							"__grid": [
+								38,
+								13
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#66E68C",
+							"iid": "b394fb36-bb2d-420f-8f88-080b10a3d6b2",
+							"width": 8,
+							"height": 16,
+							"defUid": 6,
+							"px": [
+								616,
+								224
+							],
+							"fieldInstances": [],
+							"__worldX": 1384,
+							"__worldY": 224
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								42,
+								13
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "fe3b890b-93f4-48b3-a5aa-3c814f426dcb",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								680,
+								216
+							],
+							"fieldInstances": [],
+							"__worldX": 1448,
+							"__worldY": 216
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								44,
+								13
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "48db40af-7215-4370-9269-a9a5ae658f33",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								712,
+								216
+							],
+							"fieldInstances": [],
+							"__worldX": 1480,
+							"__worldY": 216
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								46,
+								13
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "ab2cd31e-e315-4288-a2c3-3a4fb774eb52",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								744,
+								216
+							],
+							"fieldInstances": [],
+							"__worldX": 1512,
+							"__worldY": 216
+						},
+						{
+							"__identifier": "Exit",
+							"__grid": [
+								61,
+								13
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#73CCFF",
+							"iid": "7631a992-f0ce-4835-85c6-af0758d5563d",
+							"width": 16,
+							"height": 24,
+							"defUid": 5,
+							"px": [
+								984,
+								224
+							],
+							"fieldInstances": [],
+							"__worldX": 1752,
+							"__worldY": 224
+						}
+					]
+				},
+				{
+					"__identifier": "Collision",
+					"__type": "IntGrid",
+					"__cWid": 64,
+					"__cHei": 16,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "65dc9f50-3f63-4f83-bd05-61e6211c70cf",
+					"levelId": 21,
+					"layerDefUid": 1,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,0,0,0,1,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+					],
+					"autoLayerTiles": [],
+					"seed": 6559047,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": []
+				}
+			],
+			"__neighbours": []
+		},
+		{
+			"identifier": "Spike_garden",
+			"iid": "1a81682c-64e5-4cad-a623-7a0465e7e423",
+			"uid": 22,
+			"worldX": 1856,
+			"worldY": 0,
+			"worldDepth": 0,
+			"pxWid": 896,
+			"pxHei": 224,
+			"__bgColor": "#1A1C29",
+			"bgColor": null,
+			"useAutoIdentifier": false,
+			"bgRelPath": null,
+			"bgPos": null,
+			"bgPivotX": 0.5,
+			"bgPivotY": 0.5,
+			"__smartColor": "#8E8E98",
+			"__bgPos": null,
+			"externalRelPath": null,
+			"fieldInstances": [],
+			"layerInstances": [
+				{
+					"__identifier": "Entities",
+					"__type": "Entities",
+					"__cWid": 56,
+					"__cHei": 14,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "0fef7928-6683-4886-a260-cd0b7b45145c",
+					"levelId": 22,
+					"layerDefUid": 2,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [],
+					"autoLayerTiles": [],
+					"seed": 3197897,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": [
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								48,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "14a0f9e7-7f1b-403c-9f15-82b0eab477d2",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								776,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 2632,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								50,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "8ca81811-66d2-4876-b2fd-f2022a96fb1a",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								808,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 2664,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								8,
+								8
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "d1bc52d9-230d-477e-a225-71594720771f",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								136,
+								136
+							],
+							"fieldInstances": [],
+							"__worldX": 1992,
+							"__worldY": 136
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								16,
+								8
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "47469a4d-8cdb-405f-9d2e-16096e36aab0",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								264,
+								136
+							],
+							"fieldInstances": [],
+							"__worldX": 2120,
+							"__worldY": 136
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								17,
+								8
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "5bd86d40-fc89-4b4a-aa50-df4db4d66a3a",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								280,
+								136
+							],
+							"fieldInstances": [],
+							"__worldX": 2136,
+							"__worldY": 136
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								7,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "f52ddf5d-6164-49c9-a25a-7605aec6f024",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								120,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 1976,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								9,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "2d1c9af0-153e-4c2a-a6a2-c0bd3b1287ff",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								152,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 2008,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								44,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "3bbbe9ea-a894-4c89-bb61-867626bb7dbd",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								712,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 2568,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								45,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "96d0cc5f-d4c2-4c2e-bc26-847f0316909e",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								728,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 2584,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "PlayerStart",
+							"__grid": [
+								2,
+								11
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#F2BF40",
+							"iid": "010c4759-482c-4cbc-8343-5cc52eae05cf",
+							"width": 12,
+							"height": 14,
+							"defUid": 3,
+							"px": [
+								40,
+								192
+							],
+							"fieldInstances": [],
+							"__worldX": 1896,
+							"__worldY": 192
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								22,
+								11
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "5e8766ed-88da-4401-ab40-13ef254b0c4e",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								360,
+								192
+							],
+							"fieldInstances": [],
+							"__worldX": 2216,
+							"__worldY": 192
+						},
+						{
+							"__identifier": "Checkpoint",
+							"__grid": [
+								29,
+								11
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#66E68C",
+							"iid": "f3fe39c0-5190-48f5-90fb-bd119c1caaf7",
+							"width": 8,
+							"height": 16,
+							"defUid": 6,
+							"px": [
+								472,
+								192
+							],
+							"fieldInstances": [],
+							"__worldX": 2328,
+							"__worldY": 192
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								34,
+								11
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "83f73f16-dbf4-48b2-b0c4-312d20203626",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								552,
+								184
+							],
+							"fieldInstances": [],
+							"__worldX": 2408,
+							"__worldY": 184
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								37,
+								11
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "ad1b72db-a7ab-41c2-9e1a-8ef4f341e07a",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								600,
+								184
+							],
+							"fieldInstances": [],
+							"__worldX": 2456,
+							"__worldY": 184
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								40,
+								11
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "e647cb8f-74e6-4a5d-8dd2-7a65bd628881",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								648,
+								184
+							],
+							"fieldInstances": [],
+							"__worldX": 2504,
+							"__worldY": 184
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								51,
+								11
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "dfe01893-f3ae-40b6-87ac-1491def88334",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								824,
+								192
+							],
+							"fieldInstances": [],
+							"__worldX": 2680,
+							"__worldY": 192
+						},
+						{
+							"__identifier": "Exit",
+							"__grid": [
+								53,
+								11
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#73CCFF",
+							"iid": "6472f1a3-8f2c-4ec8-8c41-69a3ae3a2b7f",
+							"width": 16,
+							"height": 24,
+							"defUid": 5,
+							"px": [
+								856,
+								192
+							],
+							"fieldInstances": [],
+							"__worldX": 2712,
+							"__worldY": 192
+						}
+					]
+				},
+				{
+					"__identifier": "Collision",
+					"__type": "IntGrid",
+					"__cWid": 56,
+					"__cHei": 14,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "70ccec31-3571-410a-bc13-2d0d113db17d",
+					"levelId": 22,
+					"layerDefUid": 1,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,1,1,1,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,1,1,1,1,1,1,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,1,1,1,1,1,1,1,1,1,
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+					],
+					"autoLayerTiles": [],
+					"seed": 2722995,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": []
+				}
+			],
+			"__neighbours": []
+		},
+		{
+			"identifier": "Moving_on",
+			"iid": "fa7f0eab-4c4f-4b06-8732-2e25c215a82a",
+			"uid": 23,
+			"worldX": 2816,
+			"worldY": 0,
+			"worldDepth": 0,
+			"pxWid": 1024,
+			"pxHei": 256,
+			"__bgColor": "#1A1C29",
+			"bgColor": null,
+			"useAutoIdentifier": false,
+			"bgRelPath": null,
+			"bgPos": null,
+			"bgPivotX": 0.5,
+			"bgPivotY": 0.5,
+			"__smartColor": "#8E8E98",
+			"__bgPos": null,
+			"externalRelPath": null,
+			"fieldInstances": [],
+			"layerInstances": [
+				{
+					"__identifier": "Entities",
+					"__type": "Entities",
+					"__cWid": 64,
+					"__cHei": 16,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "b239f3c7-174c-47a2-9d02-de92a49636a2",
+					"levelId": 23,
+					"layerDefUid": 2,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [],
+					"autoLayerTiles": [],
+					"seed": 4380786,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": [
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								53,
+								4
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "0d75985d-99c9-4309-970d-c1951c2442f9",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								856,
+								72
+							],
+							"fieldInstances": [],
+							"__worldX": 3672,
+							"__worldY": 72
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								55,
+								4
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "26b94c7f-9118-4b16-800f-49c81a358ca0",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								888,
+								72
+							],
+							"fieldInstances": [],
+							"__worldX": 3704,
+							"__worldY": 72
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								57,
+								4
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "5d158a2f-f2ee-4e45-99f9-919c895fd7b3",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								920,
+								80
+							],
+							"fieldInstances": [],
+							"__worldX": 3736,
+							"__worldY": 80
+						},
+						{
+							"__identifier": "Exit",
+							"__grid": [
+								60,
+								4
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#73CCFF",
+							"iid": "dfd43f37-1200-439d-8687-39fa9d1de2a0",
+							"width": 16,
+							"height": 24,
+							"defUid": 5,
+							"px": [
+								968,
+								80
+							],
+							"fieldInstances": [],
+							"__worldX": 3784,
+							"__worldY": 80
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								47,
+								7
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "2607679d-6050-414a-9d33-a01c353c631c",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								760,
+								120
+							],
+							"fieldInstances": [],
+							"__worldX": 3576,
+							"__worldY": 120
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								29,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "58ee8571-f499-4d7c-8093-f6dea268aa87",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								472,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 3288,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								33,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "1f7296ab-7961-4d92-9d39-d0a89a2ef80f",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								536,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 3352,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Checkpoint",
+							"__grid": [
+								42,
+								9
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#66E68C",
+							"iid": "fe3bfada-7cf2-4724-9953-ee261d87cec3",
+							"width": 8,
+							"height": 16,
+							"defUid": 6,
+							"px": [
+								680,
+								160
+							],
+							"fieldInstances": [],
+							"__worldX": 3496,
+							"__worldY": 160
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								23,
+								10
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "7bdc968b-7afb-4c68-b74b-15d7fa529ba3",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								376,
+								168
+							],
+							"fieldInstances": [],
+							"__worldX": 3192,
+							"__worldY": 168
+						},
+						{
+							"__identifier": "PlayerStart",
+							"__grid": [
+								2,
+								11
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#F2BF40",
+							"iid": "1a28f7b3-24e4-425a-95fc-899e4fd58dbe",
+							"width": 12,
+							"height": 14,
+							"defUid": 3,
+							"px": [
+								40,
+								192
+							],
+							"fieldInstances": [],
+							"__worldX": 2856,
+							"__worldY": 192
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								12,
+								11
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "43c71b9a-bd87-4865-97b6-fb7ebfeaa155",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								200,
+								184
+							],
+							"fieldInstances": [],
+							"__worldX": 3016,
+							"__worldY": 184
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								16,
+								11
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "29540a6e-b12a-41f6-942f-ddbb7a86f7a2",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								264,
+								184
+							],
+							"fieldInstances": [],
+							"__worldX": 3080,
+							"__worldY": 184
+						},
+						{
+							"__identifier": "MovingPlatform",
+							"__grid": [
+								9,
+								12
+							],
+							"__pivot": [
+								0,
+								0
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#9E7352",
+							"iid": "f373ca53-3488-4876-85e9-99f3842e7fc2",
+							"width": 48,
+							"height": 8,
+							"defUid": 8,
+							"px": [
+								144,
+								192
+							],
+							"fieldInstances": [
+								{
+									"__identifier": "end",
+									"__type": "Point",
+									"__value": {
+										"cx": 18,
+										"cy": 12
+									},
+									"__tile": null,
+									"defUid": 9,
+									"realEditorValues": [
+										{
+											"id": "V_String",
+											"params": [
+												"18,12"
+											]
+										}
+									]
+								}
+							],
+							"__worldX": 2960,
+							"__worldY": 192
+						},
+						{
+							"__identifier": "MovingPlatform",
+							"__grid": [
+								26,
+								10
+							],
+							"__pivot": [
+								0,
+								0
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#9E7352",
+							"iid": "2587be6b-5c9b-4f35-873b-e078f3b7a50d",
+							"width": 48,
+							"height": 8,
+							"defUid": 8,
+							"px": [
+								416,
+								160
+							],
+							"fieldInstances": [
+								{
+									"__identifier": "end",
+									"__type": "Point",
+									"__value": {
+										"cx": 36,
+										"cy": 10
+									},
+									"__tile": null,
+									"defUid": 9,
+									"realEditorValues": [
+										{
+											"id": "V_String",
+											"params": [
+												"36,10"
+											]
+										}
+									]
+								}
+							],
+							"__worldX": 3232,
+							"__worldY": 160
+						},
+						{
+							"__identifier": "MovingPlatform",
+							"__grid": [
+								46,
+								10
+							],
+							"__pivot": [
+								0,
+								0
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#9E7352",
+							"iid": "06ec41ad-ea05-4543-8b0d-590bb0a844e5",
+							"width": 48,
+							"height": 8,
+							"defUid": 8,
+							"px": [
+								736,
+								160
+							],
+							"fieldInstances": [
+								{
+									"__identifier": "end",
+									"__type": "Point",
+									"__value": {
+										"cx": 46,
+										"cy": 4
+									},
+									"__tile": null,
+									"defUid": 9,
+									"realEditorValues": [
+										{
+											"id": "V_String",
+											"params": [
+												"46,4"
+											]
+										}
+									]
+								}
+							],
+							"__worldX": 3552,
+							"__worldY": 160
+						}
+					]
+				},
+				{
+					"__identifier": "Collision",
+					"__type": "IntGrid",
+					"__cWid": 64,
+					"__cHei": 16,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "2ac34446-e883-41d4-9de0-099784b5a818",
+					"levelId": 23,
+					"layerDefUid": 1,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+					],
+					"autoLayerTiles": [],
+					"seed": 5967591,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": []
+				}
+			],
+			"__neighbours": []
+		},
+		{
+			"identifier": "The_climb",
+			"iid": "5675f6ad-325b-45dd-b857-29763a12917c",
+			"uid": 24,
+			"worldX": 3904,
+			"worldY": 0,
+			"worldDepth": 0,
+			"pxWid": 384,
+			"pxHei": 576,
+			"__bgColor": "#1A1C29",
+			"bgColor": null,
+			"useAutoIdentifier": false,
+			"bgRelPath": null,
+			"bgPos": null,
+			"bgPivotX": 0.5,
+			"bgPivotY": 0.5,
+			"__smartColor": "#8E8E98",
+			"__bgPos": null,
+			"externalRelPath": null,
+			"fieldInstances": [],
+			"layerInstances": [
+				{
+					"__identifier": "Entities",
+					"__type": "Entities",
+					"__cWid": 24,
+					"__cHei": 36,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "fc394724-9fc2-40a1-bb8f-2ab53451d013",
+					"levelId": 24,
+					"layerDefUid": 2,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [],
+					"autoLayerTiles": [],
+					"seed": 32016,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": [
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								14,
+								3
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "8aa4248c-8857-49a4-b908-f227c59db916",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								232,
+								56
+							],
+							"fieldInstances": [],
+							"__worldX": 4136,
+							"__worldY": 56
+						},
+						{
+							"__identifier": "Exit",
+							"__grid": [
+								16,
+								3
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#73CCFF",
+							"iid": "a2eddbbd-5464-4cc2-80b0-c08bc7702420",
+							"width": 16,
+							"height": 24,
+							"defUid": 5,
+							"px": [
+								264,
+								64
+							],
+							"fieldInstances": [],
+							"__worldX": 4168,
+							"__worldY": 64
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								18,
+								9
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "c9d488b1-cfbf-4360-9cfc-865239194242",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								296,
+								152
+							],
+							"fieldInstances": [],
+							"__worldX": 4200,
+							"__worldY": 152
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								11,
+								15
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "31f51707-da45-418a-8221-6b02fc241d0b",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								184,
+								248
+							],
+							"fieldInstances": [],
+							"__worldX": 4088,
+							"__worldY": 248
+						},
+						{
+							"__identifier": "Checkpoint",
+							"__grid": [
+								6,
+								19
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#66E68C",
+							"iid": "66934036-d17e-4497-bd48-82a5ce5b2a92",
+							"width": 8,
+							"height": 16,
+							"defUid": 6,
+							"px": [
+								104,
+								320
+							],
+							"fieldInstances": [],
+							"__worldX": 4008,
+							"__worldY": 320
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								12,
+								22
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "332dd331-3a0b-4965-8da6-c6fdbd685167",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								200,
+								360
+							],
+							"fieldInstances": [],
+							"__worldX": 4104,
+							"__worldY": 360
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								20,
+								25
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "bb2313f5-5b06-458e-be26-f36a8483f8b8",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								328,
+								408
+							],
+							"fieldInstances": [],
+							"__worldX": 4232,
+							"__worldY": 408
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								21,
+								25
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "ca44eb86-0726-425c-bd56-a926076b3e36",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								344,
+								408
+							],
+							"fieldInstances": [],
+							"__worldX": 4248,
+							"__worldY": 408
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [
+								15,
+								28
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#E04848",
+							"iid": "3192b704-4259-4052-b8e4-b98d4787f93b",
+							"width": 14,
+							"height": 12,
+							"defUid": 4,
+							"px": [
+								248,
+								464
+							],
+							"fieldInstances": [],
+							"__worldX": 4152,
+							"__worldY": 464
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								8,
+								31
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "5822cb77-f4de-4c08-9aea-6429b1491e24",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								136,
+								504
+							],
+							"fieldInstances": [],
+							"__worldX": 4040,
+							"__worldY": 504
+						},
+						{
+							"__identifier": "PlayerStart",
+							"__grid": [
+								2,
+								34
+							],
+							"__pivot": [
+								0.5,
+								1
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#F2BF40",
+							"iid": "b91ee9e5-efe0-4f07-8efe-2a1f727d8349",
+							"width": 12,
+							"height": 14,
+							"defUid": 3,
+							"px": [
+								40,
+								560
+							],
+							"fieldInstances": [],
+							"__worldX": 3944,
+							"__worldY": 560
+						},
+						{
+							"__identifier": "Coin",
+							"__grid": [
+								4,
+								34
+							],
+							"__pivot": [
+								0.5,
+								0.5
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FFCC33",
+							"iid": "f979d04a-f47a-4bdd-997a-1ecffcf00fec",
+							"width": 8,
+							"height": 8,
+							"defUid": 7,
+							"px": [
+								72,
+								552
+							],
+							"fieldInstances": [],
+							"__worldX": 3976,
+							"__worldY": 552
+						},
+						{
+							"__identifier": "MovingPlatform",
+							"__grid": [
+								10,
+								19
+							],
+							"__pivot": [
+								0,
+								0
+							],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#9E7352",
+							"iid": "1a26f889-3870-4800-949e-259b5d58c705",
+							"width": 48,
+							"height": 8,
+							"defUid": 8,
+							"px": [
+								160,
+								304
+							],
+							"fieldInstances": [
+								{
+									"__identifier": "end",
+									"__type": "Point",
+									"__value": {
+										"cx": 10,
+										"cy": 10
+									},
+									"__tile": null,
+									"defUid": 9,
+									"realEditorValues": [
+										{
+											"id": "V_String",
+											"params": [
+												"10,10"
+											]
+										}
+									]
+								}
+							],
+							"__worldX": 4064,
+							"__worldY": 304
+						}
+					]
+				},
+				{
+					"__identifier": "Collision",
+					"__type": "IntGrid",
+					"__cWid": 24,
+					"__cHei": 36,
+					"__gridSize": 16,
+					"__opacity": 1,
+					"__pxTotalOffsetX": 0,
+					"__pxTotalOffsetY": 0,
+					"__tilesetDefUid": null,
+					"__tilesetRelPath": null,
+					"iid": "5810d60e-a729-41b9-a8c1-47437abec539",
+					"levelId": 24,
+					"layerDefUid": 1,
+					"pxOffsetX": 0,
+					"pxOffsetY": 0,
+					"visible": true,
+					"optionalRules": [],
+					"intGridCsv": [
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+					],
+					"autoLayerTiles": [],
+					"seed": 1422346,
+					"overrideTilesetUid": null,
+					"gridTiles": [],
+					"entityInstances": []
+				}
+			],
+			"__neighbours": []
+		}
+	]
+}
