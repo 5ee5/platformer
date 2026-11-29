@@ -44,6 +44,11 @@ and can have any number of:
 top edges count as solid. Falling off the bottom, touching spikes or lava, or touching an enemy
 anywhere except from above sends you back to the last checkpoint.
 
+The shipped levels were built with `tools/gen_world.py`, which writes the whole
+`world.ldtk` from level-building functions. Editing in LDtk is the normal way to change
+levels. The script is there if you'd rather design them in code. It won't overwrite a
+file that's been edited in LDtk unless you pass `--force`. See the top of the script.
+
 `cargo test` also checks that every level can be finished with every coin collected,
 by trying runs and jumps from everywhere the player can stand, using the real player
 physics (see `src/reachability.rs`). It ignores enemies and assumes you can wait for
