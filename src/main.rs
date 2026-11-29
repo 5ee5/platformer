@@ -93,7 +93,7 @@ fn draw_world(game: &Game, target: &RenderTarget, alpha: f32, show_debug: bool) 
     for enemy in &game.enemies {
         render::draw_enemy(enemy, alpha, fraction);
     }
-    // Hidden while dying (it burst into pieces) and after winning.
+    // Hidden while dying (it burst into pieces), after winning, and on the start screen.
     if matches!(game.phase, Phase::Playing | Phase::LevelComplete { .. }) {
         render::draw_player(&game.player, game.fx.player_scale, alpha, tick, fraction);
     }
@@ -120,7 +120,7 @@ async fn show_fatal_error(message: &str) -> ! {
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut game = match level::load_ldtk_file(WORLD_PATH) {
-        Ok(levels) => Game::new(levels),
+        Ok(levels) => Game::with_title_screen(levels, 0),
         Err(e) => show_fatal_error(&e).await,
     };
 
@@ -150,10 +150,14 @@ async fn main() {
             // Reload every level from disk, then restart the one you're on.
             match level::load_ldtk_file(WORLD_PATH) {
                 Ok(levels) => {
-                    // Keep the coins already banked from finished levels.
-                    let banked = (game.coins_banked, game.coins_banked_possible);
-                    game = Game::starting_at(levels, game.level_index);
-                    (game.coins_banked, game.coins_banked_possible) = banked;
+                    if matches!(game.phase, Phase::Title { .. }) {
+                        game = Game::with_title_screen(levels, game.level_index);
+                    } else {
+                        // Keep the coins already banked from finished levels.
+                        let banked = (game.coins_banked, game.coins_banked_possible);
+                        game = Game::starting_at(levels, game.level_index);
+                        (game.coins_banked, game.coins_banked_possible) = banked;
+                    }
                     reload_error = None;
                 }
                 Err(e) => {
@@ -162,11 +166,15 @@ async fn main() {
                 }
             }
         }
+        let playing = !matches!(game.phase, Phase::Title { .. });
+        if is_key_pressed(KeyCode::Escape) && playing {
+            game.show_title(game.level_index);
+        }
         // Level skipping, handy while designing levels.
-        if is_key_pressed(KeyCode::F2) && game.level_index > 0 {
+        if is_key_pressed(KeyCode::F2) && playing && game.level_index > 0 {
             game.start_level(game.level_index - 1);
         }
-        if is_key_pressed(KeyCode::F3) && !game.is_last_level() {
+        if is_key_pressed(KeyCode::F3) && playing && !game.is_last_level() {
             game.start_level(game.level_index + 1);
         }
         jump_latched |= jump_pressed_this_frame();
