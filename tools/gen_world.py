@@ -262,7 +262,9 @@ def platform_hop():
     g.solid(16, 12, 18, 14)                      # rest stop
     g.platform(19, 12, 3, 19, 6)                 # elevator
     g.coins((20, 9))
-    g.solid(22, 6, 25, 6)                        # resting ledge
+    # A one-tile gap after a rising elevator's top stop: a ledge flush with it would be
+    # in the way of anyone standing at the elevator's front edge on the way up.
+    g.solid(23, 6, 26, 6)                        # resting ledge
     g.coins((23, 5), (24, 5))
     g.platform(27, 6, 3, 36, 6)
     g.coins((32, 5))
@@ -490,7 +492,7 @@ def ferry_line():
     g.solid(54, 12, 55, 14)                      # stop
     g.platform(56, 12, 3, 56, 5)                 # elevator
     g.coins((57, 9))
-    g.solid(59, 5, 62, 5)
+    g.solid(60, 5, 63, 5)                        # a tile clear of the elevator (see platform_hop)
     g.coins((60, 4), (61, 4))
     g.platform(64, 5, 3, 72, 8)                  # diagonal
     g.coins((68, 5))
@@ -924,12 +926,257 @@ def heart_of_the_volcano():
     return g.spec("Heart_of_the_volcano")
 
 
+def island(g, x0, x1, top, thick=2):
+    """A floating block of marble: `thick` rows starting at `top`."""
+    g.solid(x0, top, x1, top + thick - 1)
+
+
+def cloud_steps():
+    # Floating islands with gaps over the void. Falling means falling into the sky.
+    g = Grid(60, 16)
+    island(g, 1, 6, 11)
+    g.put("P", 2, 10)
+    for x0, x1, top in [(10, 13, 10), (17, 20, 9), (24, 28, 10), (32, 34, 8), (38, 41, 10), (45, 48, 9), (52, 58, 10)]:
+        island(g, x0, x1, top)
+    g.put("E", 26, 9)
+    g.put("C", 39, 9)
+    g.coins((8, 7), (15, 6), (22, 6), (30, 5), (43, 6), (50, 7))
+    g.flyer(36, 5, 36, 8)                        # rising and falling across the jump
+    g.put("X", 56, 9)
+    return g.spec("Cloud_steps")
+
+
+def tower_hop():
+    # Towers rising out of the clouds (they go on down out of sight): hop between them.
+    g = Grid(70, 24)
+    g.solid(1, 18, 5, 23)
+    g.put("P", 2, 17)
+    towers = [(9, 11, 16), (15, 16, 14), (19, 24, 14), (28, 29, 12), (33, 35, 10), (39, 42, 12), (46, 47, 10), (51, 53, 12), (57, 60, 13)]
+    for x0, x1, top in towers:
+        g.solid(x0, top, x1, 23)
+    g.put("S", 21, 13)
+    g.put("C", 40, 11)
+    g.coins((7, 14), (13, 11), (26, 10), (31, 8), (37, 8), (44, 8), (55, 10), (62, 9))
+    g.flyer(49, 9, 49, 4)
+    g.solid(64, 11, 68, 23)
+    g.put("X", 66, 10)
+    return g.spec("Tower_hop")
+
+
+def sky_ferries():
+    # Ferries between islands, each flush with where it stops: across, an elevator down,
+    # across, and diagonally back up. Flyers patrol high above, out of the ferries' way.
+    g = Grid(92, 18)
+    island(g, 1, 4, 7)
+    g.put("P", 2, 6)
+    g.platform(5, 7, 3, 13, 7)
+    g.coins((9, 6))
+    island(g, 16, 18, 7)
+    g.platform(19, 7, 3, 27, 7)
+    g.coins((23, 6))
+    island(g, 30, 33, 7)
+    g.put("C", 31, 6)
+    g.flyer(31, 2, 36, 2)
+    g.platform(34, 7, 3, 34, 12)                 # elevator down
+    g.coins((36, 10))
+    island(g, 37, 40, 12)
+    g.coins((38, 11), (39, 11))
+    g.platform(41, 12, 3, 49, 12)
+    g.coins((45, 11))
+    island(g, 52, 53, 12)
+    g.platform(54, 12, 3, 62, 7)                 # diagonal, back up
+    g.flyer(58, 2, 64, 2)
+    island(g, 65, 67, 7)
+    g.platform(68, 7, 3, 76, 7)
+    g.coins((72, 6))
+    island(g, 79, 82, 7)
+    g.put("C", 80, 6)
+    g.coins((84, 4))
+    island(g, 86, 90, 7)
+    g.put("X", 88, 6)
+    return g.spec("Sky_ferries")
+
+
+def windy_spire():
+    # Up a spire into the sunset: ledges, two elevators, flyers in the air between.
+    g = Grid(30, 46)
+    island(g, 1, 8, 44)
+    g.put("P", 2, 43)
+    for x0, x1, row in [(10, 13, 41), (16, 19, 38), (22, 25, 35), (17, 20, 32), (11, 14, 29)]:
+        island(g, x0, x1, row, 1)
+    g.coins((11, 40), (17, 37), (24, 34), (18, 31))
+    g.put("C", 12, 28)
+    g.platform(6, 29, 3, 6, 20)
+    g.coins((6, 24))
+    island(g, 10, 15, 20, 1)
+    g.put("S", 12, 19)
+    g.flyer(16, 25, 22, 25)
+    for x0, x1, row in [(18, 21, 17), (24, 27, 14), (19, 22, 11)]:
+        island(g, x0, x1, row, 1)
+    g.coins((19, 16), (25, 13), (20, 10))
+    g.platform(13, 11, 3, 13, 4)
+    g.coins((14, 7))
+    island(g, 17, 28, 4, 1)
+    g.flyer(22, 1, 26, 1)
+    g.coins((20, 3))
+    g.put("X", 26, 3)
+    return g.spec("Windy_spire")
+
+
+def flyer_flock():
+    # Island to island with a flock of flyers rising and falling in the gaps: time your
+    # jumps, or bounce off them.
+    g = Grid(84, 18)
+    island(g, 1, 5, 12)
+    g.put("P", 2, 11)
+    islands = [(9, 12), (17, 20), (25, 29), (34, 37), (42, 45), (50, 54), (59, 62), (67, 70)]
+    for x0, x1 in islands:
+        island(g, x0, x1, 12)
+    for x in (7, 15, 23, 32, 40, 48, 57, 65, 73):
+        g.flyer(x, 6, x, 11)
+    g.put("C", 35, 11)
+    g.coins((7, 8), (15, 8), (23, 8), (32, 8), (40, 8), (48, 8), (57, 8), (65, 8), (73, 8))
+    island(g, 75, 82, 12)
+    g.put("X", 80, 11)
+    return g.spec("Flyer_flock")
+
+
+def broken_bridge():
+    # A long bridge with pieces missing: jump the small gaps, ferry across the big ones,
+    # and get past the spikies walking it.
+    g = Grid(100, 16)
+    for x0, x1 in [(1, 14), (18, 30), (34, 45), (55, 66), (70, 80), (89, 98)]:
+        island(g, x0, x1, 10, 1)
+    g.put("P", 2, 9)
+    g.put("S", 24, 9)
+    g.flyer(16, 6, 16, 9)
+    g.spikes(39, 39, 9)
+    g.platform(46, 10, 3, 52, 10)
+    g.put("C", 58, 9)
+    g.put("S", 63, 9)
+    g.put("E", 75, 9)
+    g.platform(81, 10, 3, 86, 10)
+    g.coins((16, 7), (32, 7), (39, 6), (50, 9), (68, 7), (84, 9), (93, 9))
+    g.put("X", 96, 9)
+    return g.spec("Broken_bridge")
+
+
+def cloud_descent():
+    # Down from the top through floating islands to the exit far below.
+    g = Grid(40, 40)
+    island(g, 1, 8, 4)
+    g.put("P", 2, 3)
+    for x0, x1, row in [(11, 15, 8), (18, 22, 12), (10, 14, 16), (3, 7, 20), (12, 16, 24), (20, 24, 27), (27, 31, 30), (20, 25, 33)]:
+        island(g, x0, x1, row)
+    g.put("C", 5, 19)
+    g.put("S", 22, 26)
+    g.flyer(17, 14, 17, 10)
+    g.flyer(9, 22, 9, 18)
+    g.coins((13, 7), (20, 11), (12, 15), (5, 18), (14, 23), (29, 29), (22, 32))
+    island(g, 28, 36, 36)
+    g.put("X", 34, 35)
+    return g.spec("Cloud_descent")
+
+
+def gilded_maze():
+    # Three golden floors: right, then left, then right, with spikes, spikies and flyers.
+    g = Grid(64, 28).solid(0, 24, 63, 27)
+    g.solid(1, 7, 56, 7)
+    g.put("P", 2, 6)
+    g.spikes(12, 14, 6)
+    g.put("S", 30, 6)
+    g.coins((13, 3), (30, 4), (45, 6), (59, 10))
+    g.solid(6, 15, 62, 15)
+    g.spikes(20, 40, 8)
+    g.flyer(30, 11, 44, 11)
+    g.spikes(46, 48, 14)
+    g.put("C", 55, 14)
+    g.coins((47, 11), (25, 14), (3, 18))
+    g.put("S", 20, 23)
+    g.spikes(30, 33, 24)
+    g.flyer(40, 21, 48, 19)
+    g.coins((31, 20), (32, 20), (44, 23), (52, 23))
+    g.put("X", 60, 23)
+    return g.spec("Gilded_maze")
+
+
+def twin_spires():
+    # Up one spire, across a bridge platform, down the far side of the other. Nothing
+    # below but sky.
+    g = Grid(56, 38)
+    island(g, 1, 8, 35)
+    g.put("P", 2, 34)
+    left = [(10, 13, 32), (15, 18, 29), (9, 12, 26), (3, 6, 23), (8, 11, 20), (13, 16, 17), (18, 20, 14), (22, 23, 11)]
+    for x0, x1, row in left:
+        island(g, x0, x1, row, 1)
+    g.coins((11, 31), (16, 28), (10, 25), (4, 22), (9, 19), (14, 16), (19, 13))
+    g.put("C", 5, 22)
+    g.platform(24, 11, 3, 33, 11)                # the bridge
+    g.flyer(28, 7, 28, 3)
+    g.coins((30, 10))
+    g.solid(36, 11, 41, 37)                      # the far spire
+    g.put("C", 38, 10)
+    island(g, 44, 51, 16, 1)
+    g.put("S", 48, 15)
+    island(g, 42, 47, 22, 1)
+    island(g, 47, 53, 28, 1)
+    g.flyer(49, 19, 49, 25)
+    g.coins((43, 13), (50, 14), (43, 20), (52, 26))
+    island(g, 43, 49, 34, 1)
+    g.put("X", 46, 33)
+    return g.spec("Twin_spires")
+
+
+def sky_throne():
+    # The finale: islands with spikies and flyers, a climb, ferries under hanging spikes,
+    # and an elevator to the throne. Three checkpoints.
+    g = Grid(130, 34)
+    island(g, 1, 6, 28)
+    g.put("P", 2, 27)
+    # 1: the islands.
+    for x0, x1, row in [(10, 14, 27), (18, 24, 26), (28, 32, 27)]:
+        island(g, x0, x1, row)
+    g.put("S", 21, 25)
+    g.flyer(16, 22, 16, 26)
+    g.put("C", 30, 26)
+    g.coins((8, 24), (12, 25), (26, 23))
+    # 2: up to the ferries.
+    for x0, x1, row in [(35, 38, 24), (41, 44, 21), (37, 40, 18), (43, 47, 15)]:
+        island(g, x0, x1, row, 1)
+    g.coins((36, 23), (42, 20), (38, 17))
+    g.put("C", 45, 14)
+    # 3: ferries flush with pillars, under hanging spikes: no jumping.
+    g.solid(48, 10, 86, 10)
+    g.spikes(48, 86, 11)
+    g.platform(48, 15, 3, 56, 15)
+    g.solid(59, 15, 60, 33)
+    g.platform(61, 15, 3, 69, 15)
+    g.solid(72, 15, 73, 33)
+    g.platform(74, 15, 3, 82, 15)
+    g.coins((53, 14), (59, 14), (66, 14), (72, 14), (79, 14))
+    island(g, 85, 93, 15, 1)
+    g.put("C", 89, 14)
+    # 4: the throne.
+    island(g, 96, 99, 12, 1)
+    island(g, 101, 104, 9, 1)
+    g.flyer(100, 7, 100, 3)
+    g.coins((97, 11), (102, 8))
+    g.platform(106, 9, 3, 106, 6)
+    island(g, 110, 128, 6, 1)
+    g.put("S", 117, 5)
+    g.coins((112, 5), (121, 5))
+    g.put("X", 125, 5)
+    return g.spec("Sky_throne")
+
+
 LEVELS = [first_steps(), ruins(), spike_garden(), moving_on(), the_climb(),
           spike_bridges(), platform_hop(), cavern(), tower(), finale(),
           stairway(), enemy_alley(), elevator_shaft(), descent(), ferry_line(),
           needle_eye(), sky_islands(), twin_towers(), spike_maze(), the_summit(),
           ember_steps(), lava_lake(), hot_tunnels(), basalt_columns(), magma_shaft(),
-          cinder_descent(), ferry_crossing(), fire_maze(), twin_furnaces(), heart_of_the_volcano()]
+          cinder_descent(), ferry_crossing(), fire_maze(), twin_furnaces(), heart_of_the_volcano(),
+          cloud_steps(), tower_hop(), sky_ferries(), windy_spire(), flyer_flock(),
+          broken_bridge(), cloud_descent(), gilded_maze(), twin_spires(), sky_throne()]
 
 
 # --- entity definitions --------------------------------------------------------------

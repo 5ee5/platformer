@@ -4,6 +4,8 @@
 //! - Beach: a sun, drifting clouds, the sea with distant islands, palm trees, dunes.
 //! - Lava caves: stalactites, a glowing lava sea far below, rock spires lit by it,
 //!   embers drifting up, jagged rocks.
+//! - Sky city: a low sunset sun, distant floating islands, city spires with lit
+//!   windows, and a sea of clouds below.
 //!
 //! Everything is generated from deterministic noise, so the scenery is identical every
 //! run and needs no image files. Every color drawn is opaque; where something should
@@ -101,6 +103,13 @@ pub fn draw_background(scene: Scene, view_top_left: Vec2, level_size: Vec2, tick
             draw_embers(tl, level_size, tick, palette);
             draw_spires(tl, level_size, 0.35, palette);
             draw_jagged_rocks(tl, level_size, palette.near);
+        }
+        Scene::SkyCity => {
+            draw_sky_light(tl, palette, vec2(0.7, 0.66), 18.0, false);
+            draw_cloud_sea(tl, level_size, tick, 0.12, 132.0, 0.55, palette);
+            draw_floating_isles(tl, level_size, 0.18, palette.far);
+            draw_city_spires(tl, level_size, 0.35, palette.mid);
+            draw_cloud_sea(tl, level_size, tick, 0.6, 156.0, 1.0, palette);
         }
     }
 }
@@ -386,6 +395,91 @@ fn draw_jagged_rocks(tl: Vec2, level_size: Vec2, color: Color) {
     }
 }
 
+// --- Sky city ---------------------------------------------------------------------------
+
+/// A sea of clouds: a bumpy top edge, shaded underneath, drifting slowly. `whiteness` 0
+/// blends it all the way into the sky (far away), 1 is full cloud color (close up).
+fn draw_cloud_sea(tl: Vec2, level_size: Vec2, tick: u64, factor: f32, base_y: f32, whiteness: f32, palette: &Palette) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, factor);
+    let drift = tick as f32 * DT * 3.0 * factor;
+    let hills = Hills { factor, base_y, height: 12.0, wavelength: 24.0, seed: 141 + (factor * 100.0) as u32 };
+    let sky = sky_color(palette, base_y);
+    let (cloud, shade) = (lerp_color(sky, SKY_CLOUD, whiteness), lerp_color(sky, SKY_CLOUD_SHADE, whiteness));
+    const COLUMN: f32 = 2.0;
+    for col in 0..=(VIEW_WIDTH / COLUMN) as i32 {
+        let screen_x = col as f32 * COLUMN;
+        let top = (base_y - hills.noise(screen_x + scroll + drift) * hills.height + offset_y).round();
+        draw_rectangle(tl.x + screen_x, tl.y + top, COLUMN, VIEW_HEIGHT - top + 1.0, cloud);
+        // A shaded band a few pixels below the top: clouds are lit from above.
+        draw_rectangle(tl.x + screen_x, tl.y + top + 6.0, COLUMN, VIEW_HEIGHT - top, shade);
+    }
+}
+
+/// Distant floating islands: a flat top tapering to a point underneath, some with a small
+/// tower on top.
+fn draw_floating_isles(tl: Vec2, level_size: Vec2, factor: f32, color: Color) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, factor);
+    const SPACING: f32 = 64.0;
+    let first = (scroll / SPACING).floor() as i32 - 1;
+    for i in first..=first + (VIEW_WIDTH / SPACING) as i32 + 2 {
+        if hash(i, 151) < 0.25 {
+            continue;
+        }
+        let width = (14.0 + hash(i, 152) * 22.0).floor();
+        let x = (i as f32 * SPACING - scroll + hash(i, 153) * 20.0).floor();
+        let y = (40.0 + hash(i, 154) * 50.0 + offset_y).floor();
+        // The rock underneath narrows row by row.
+        let depth = (width * 0.6).floor();
+        let mut row = 0.0;
+        while row < depth {
+            let w = (width * (1.0 - row / depth)).ceil().max(1.0);
+            draw_rectangle(tl.x + x + ((width - w) / 2.0).floor(), tl.y + y + row, w, 2.0, color);
+            row += 2.0;
+        }
+        if hash(i, 155) < 0.6 {
+            // A little tower with a pointed roof.
+            let tw = (3.0 + hash(i, 156) * 3.0).floor();
+            let th = (6.0 + hash(i, 157) * 10.0).floor();
+            let tx = x + ((width - tw) * hash(i, 158)).floor();
+            draw_rectangle(tl.x + tx, tl.y + y - th, tw, th, color);
+            draw_rectangle(tl.x + tx + 1.0, tl.y + y - th - 2.0, (tw - 2.0).max(1.0), 2.0, color);
+        }
+    }
+}
+
+/// The city: tall, thin towers with pointed roofs and a few lit windows.
+fn draw_city_spires(tl: Vec2, level_size: Vec2, factor: f32, color: Color) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, factor);
+    const SPACING: f32 = 22.0;
+    let first = (scroll / SPACING).floor() as i32 - 1;
+    for i in first..=first + (VIEW_WIDTH / SPACING) as i32 + 2 {
+        if hash(i, 161) < 0.35 {
+            continue;
+        }
+        let width = (6.0 + hash(i, 162) * 8.0).floor();
+        let height = (40.0 + hash(i, 163) * 60.0).floor();
+        let x = (i as f32 * SPACING - scroll + hash(i, 164) * 8.0).floor();
+        let top = 160.0 - height + offset_y;
+        draw_rectangle(tl.x + x, tl.y + top, width, VIEW_HEIGHT - top + 1.0, color);
+        // Roof: narrowing rows up to a point.
+        let mut w = width;
+        let mut y = top;
+        while w > 1.0 {
+            w -= 2.0;
+            y -= 2.0;
+            draw_rectangle(tl.x + x + (width - w.max(1.0)) / 2.0, tl.y + y, w.max(1.0), 2.0, color);
+        }
+        // Lit windows.
+        for k in 0..4 {
+            if hash(i * 7 + k, 165) < 0.45 {
+                let wy = top + 6.0 + k as f32 * 9.0;
+                let wx = x + 1.0 + (hash(i * 7 + k, 166) * (width - 3.0)).floor();
+                draw_rectangle(tl.x + wx, tl.y + wy, 1.0, 2.0, SKY_WINDOW);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -426,7 +520,7 @@ mod tests {
     #[test]
     fn sky_color_stays_opaque_even_off_screen() {
         // Rows above or below the screen (e.g. the moon's glow) clamp to the ends.
-        for scene in [Scene::DuskRuins, Scene::Beach, Scene::LavaCaves] {
+        for scene in [Scene::DuskRuins, Scene::Beach, Scene::LavaCaves, Scene::SkyCity] {
             for row in [-50.0, 0.0, 90.0, 180.0, 400.0] {
                 assert_eq!(sky_color(scene.palette(), row).a, 1.0);
             }

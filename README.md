@@ -23,7 +23,7 @@ Run tests with `cargo test`.
 
 ## Levels
 
-All 30 levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`,
+All 40 levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`,
 loaded at runtime (relative to the directory you run from). They're played in the order
 of LDtk's level list, and the start screen lets you jump to any of them. Edit in LDtk,
 save, and press R in game.
@@ -92,7 +92,9 @@ shake, hitstop, death fade) and the color palette.
 
 Every 10 levels share a scene with its own sky, background and tile colors: levels 1–10
 are dusk ruins (moon, stars, mossy stone), 11–20 a beach (sun, clouds, sea, palm trees,
-sand), 21–30 lava caves (stalactites, a glowing lava sea, embers, volcanic rock). Scenes are defined in `src/theme.rs`; levels after the last scene cycle back to
+sand), 21–30 lava caves (stalactites, a glowing lava sea, embers, volcanic rock), and
+31–40 a sky city (floating marble islands above a sea of clouds at sunset, with nothing
+below: falling means falling into the sky). Each scene has its own music. Scenes are defined in `src/theme.rs`; levels after the last scene cycle back to
 the first.
 
 Everything is drawn in code from rectangles and a few circles; there are no image files.

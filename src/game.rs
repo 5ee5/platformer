@@ -746,6 +746,16 @@ pub mod tests {
     }
 
     #[test]
+    fn sky_ferries_can_be_crossed_in_real_time_without_jumping() {
+        cross_without_jumping("Sky ferries", None, |g| reached_checkpoint(g, 1));
+    }
+
+    #[test]
+    fn sky_throne_ferries_can_be_crossed_in_real_time_without_jumping() {
+        cross_without_jumping("Sky throne", Some(1), |g| reached_checkpoint(g, 2));
+    }
+
+    #[test]
     fn ferry_crossing_can_be_finished_in_real_time_without_jumping() {
         cross_without_jumping("Ferry crossing", None, |g| matches!(g.phase, Phase::LevelComplete { .. }));
     }

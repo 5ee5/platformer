@@ -27,6 +27,7 @@ fn scene_index(scene: Scene) -> usize {
         Scene::DuskRuins => 0,
         Scene::Beach => 1,
         Scene::LavaCaves => 2,
+        Scene::SkyCity => 3,
     }
 }
 
