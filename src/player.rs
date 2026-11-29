@@ -46,6 +46,10 @@ impl Player {
         vec2(PLAYER_W, PLAYER_H)
     }
 
+    pub fn center(&self) -> Vec2 {
+        self.pos + self.size() / 2.0
+    }
+
     /// Advance the player by one physics tick.
     pub fn update(&mut self, input: &Input, map: &Tilemap, dt: f32) {
         self.prev_pos = self.pos;

@@ -2,6 +2,7 @@
 
 use macroquad::prelude::*;
 
+use crate::camera::FollowCamera;
 use crate::input::Input;
 use crate::level::Level;
 use crate::player::Player;
@@ -11,7 +12,7 @@ use crate::tuning::*;
 ///
 /// Boxes are drawn at the true physics position (not the interpolated render
 /// position), because that's what collision actually used.
-pub fn draw_world(player: &Player, level: &Level) {
+pub fn draw_world(player: &Player, level: &Level, camera: &FollowCamera) {
     let map = &level.map;
 
     // Outline the solid tiles in a small window around the player.
@@ -32,6 +33,12 @@ pub fn draw_world(player: &Player, level: &Level) {
         draw_line(p.x - 3.0, p.y - 3.0, p.x + 3.0, p.y + 3.0, 1.0, COLOR_DEBUG_SPAWN);
         draw_line(p.x - 3.0, p.y + 3.0, p.x + 3.0, p.y - 3.0, 1.0, COLOR_DEBUG_SPAWN);
     }
+
+    // Camera center vs. what it's chasing (the player's center).
+    let cam = camera.center;
+    draw_line(cam.x - 4.0, cam.y, cam.x + 4.0, cam.y, 1.0, COLOR_DEBUG_CAMERA);
+    draw_line(cam.x, cam.y - 4.0, cam.x, cam.y + 4.0, 1.0, COLOR_DEBUG_CAMERA);
+    draw_line(cam.x, cam.y, player.center().x, player.center().y, 1.0, COLOR_DEBUG_CAMERA);
 
     let (x, y, w, h) = (player.pos.x, player.pos.y, PLAYER_W, PLAYER_H);
     draw_rectangle_lines(x, y, w, h, 1.0, COLOR_DEBUG_BOX);
@@ -54,7 +61,7 @@ pub fn draw_world(player: &Player, level: &Level) {
 }
 
 /// Draw the text panel. Call while the default (screen-space) camera is active.
-pub fn draw_text_panel(player: &Player, input: &Input) {
+pub fn draw_text_panel(player: &Player, input: &Input, camera: &FollowCamera) {
     let c = player.contacts;
     let flag = |on: bool, name: &'static str| if on { name } else { "-" };
     let lines = [
@@ -73,6 +80,7 @@ pub fn draw_text_panel(player: &Player, input: &Input) {
             flag(c.top, "T"),
             flag(c.bottom, "B")
         ),
+        format!("camera     {:7.1} {:7.1}", camera.center.x, camera.center.y),
     ];
 
     let line_h = 20.0;

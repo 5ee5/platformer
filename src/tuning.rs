@@ -38,6 +38,12 @@ pub const TILE_SIZE: f32 = 16.0;
 /// so a smaller number = more zoomed in.
 pub const VIEW_HEIGHT: f32 = 180.0;
 
+/// Camera smoothing: each frame the camera moves this fraction of the remaining
+/// distance to the player. 1.0 = locked to the player, smaller = lazier.
+/// At 0.12 it covers ~90% of a sudden jump in distance in about 18 frames (0.3 s).
+/// Note it's per physics frame, so changing PHYSICS_HZ changes the feel.
+pub const CAMERA_LERP: f32 = 0.12;
+
 // ---------------------------------------------------------------------------
 // Player size
 // ---------------------------------------------------------------------------
@@ -119,3 +125,5 @@ pub const COLOR_DEBUG_TILE: Color = Color::new(0.3, 0.7, 1.0, 0.8);
 pub const COLOR_DEBUG_CONTACT: Color = Color::new(1.0, 0.25, 0.25, 1.0);
 /// Debug overlay: spawn points loaded from the level file.
 pub const COLOR_DEBUG_SPAWN: Color = Color::new(1.0, 0.4, 1.0, 1.0);
+/// Debug overlay: camera center, and a line to the point it's following.
+pub const COLOR_DEBUG_CAMERA: Color = Color::new(1.0, 1.0, 0.3, 0.8);

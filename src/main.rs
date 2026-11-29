@@ -1,3 +1,4 @@
+mod camera;
 mod collision;
 mod debug;
 mod input;
@@ -7,6 +8,7 @@ mod tuning;
 
 use macroquad::prelude::*;
 
+use camera::FollowCamera;
 use collision::Tilemap;
 use input::Input;
 use level::Level;
@@ -30,22 +32,37 @@ fn window_conf() -> Conf {
 struct Game {
     level: Level,
     player: Player,
+    camera: FollowCamera,
 }
 
 impl Game {
-    fn new(level: Level) -> Self {
+    fn new(level: Level, view_size: Vec2) -> Self {
         let player = Player::spawn_at_feet(level.player_spawn);
-        Game { level, player }
+        let camera = FollowCamera::new(player.center(), view_size, level.map.pixel_size());
+        Game { level, player, camera }
     }
 
-    fn step(&mut self, input: &Input) {
+    fn respawn(&mut self, view_size: Vec2) {
+        self.player = Player::spawn_at_feet(self.level.player_spawn);
+        // Snap rather than pan all the way back across the level.
+        self.camera = FollowCamera::new(self.player.center(), view_size, self.level.map.pixel_size());
+    }
+
+    fn step(&mut self, input: &Input, view_size: Vec2) {
         self.player.update(input, &self.level.map, DT);
 
         // Fell out the bottom of the level.
         if self.player.pos.y > self.level.map.pixel_size().y {
-            self.player = Player::spawn_at_feet(self.level.player_spawn);
+            self.respawn(view_size);
         }
+
+        self.camera.update(self.player.center(), view_size, self.level.map.pixel_size());
     }
+}
+
+/// Size of the visible world area in px: VIEW_HEIGHT tall, width from the window's aspect.
+fn view_size() -> Vec2 {
+    vec2(VIEW_HEIGHT * screen_width() / screen_height(), VIEW_HEIGHT)
 }
 
 /// Snapshot the keyboard into an `Input`. `jump_pressed` is filled in by the caller
@@ -68,10 +85,10 @@ fn jump_pressed_this_frame() -> bool {
 /// We don't use `Camera2D::from_display_rect` because in macroquad 0.4 it renders
 /// with +y pointing up when drawing to the screen. A positive zoom.y gives +y down.
 fn world_camera(center: Vec2) -> Camera2D {
-    let view_w = VIEW_HEIGHT * screen_width() / screen_height();
+    let view = view_size();
     Camera2D {
         target: center,
-        zoom: vec2(2.0 / view_w, 2.0 / VIEW_HEIGHT),
+        zoom: vec2(2.0 / view.x, 2.0 / view.y),
         ..Default::default()
     }
 }
@@ -102,7 +119,7 @@ async fn show_fatal_error(message: &str) -> ! {
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut game = match level::load_ldtk_file(LEVEL_PATH) {
-        Ok(level) => Game::new(level),
+        Ok(level) => Game::new(level, view_size()),
         Err(e) => show_fatal_error(&e).await,
     };
     let mut show_debug = false;
@@ -125,7 +142,7 @@ async fn main() {
         if is_key_pressed(KeyCode::R) {
             match level::load_ldtk_file(LEVEL_PATH) {
                 Ok(level) => {
-                    game = Game::new(level);
+                    game = Game::new(level, view_size());
                     reload_error = None;
                 }
                 Err(e) => {
@@ -144,7 +161,7 @@ async fn main() {
             input.jump_pressed = jump_latched;
             jump_latched = false;
 
-            game.step(&input);
+            game.step(&input, view_size());
             last_input = input;
 
             accumulator -= DT;
@@ -164,17 +181,17 @@ async fn main() {
 
         clear_background(COLOR_BACKGROUND);
 
-        // TEMPORARY (stage 4): camera snaps to the player. Stage 5 adds smoothing.
-        set_camera(&world_camera(player_draw_pos + player.size() / 2.0));
+        let camera_center = game.camera.prev_center.lerp(game.camera.center, alpha);
+        set_camera(&world_camera(camera_center));
         draw_tilemap(&game.level.map);
         draw_rectangle(player_draw_pos.x, player_draw_pos.y, PLAYER_W, PLAYER_H, COLOR_PLAYER);
         if show_debug {
-            debug::draw_world(player, &game.level);
+            debug::draw_world(player, &game.level, &game.camera);
         }
 
         set_default_camera();
         if show_debug {
-            debug::draw_text_panel(player, &last_input);
+            debug::draw_text_panel(player, &last_input, &game.camera);
         }
         if let Some((message, shown_at)) = &reload_error {
             if get_time() - shown_at < 5.0 {
