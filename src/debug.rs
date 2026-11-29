@@ -4,6 +4,7 @@ use macroquad::prelude::*;
 
 use crate::camera::FollowCamera;
 use crate::enemy::Enemy;
+use crate::game::Game;
 use crate::input::Input;
 use crate::level::Level;
 use crate::player::Player;
@@ -73,7 +74,8 @@ pub fn draw_world(player: &Player, enemies: &[Enemy], level: &Level, camera: &Fo
 }
 
 /// Draw the text panel. Call while the default (screen-space) camera is active.
-pub fn draw_text_panel(player: &Player, input: &Input, camera: &FollowCamera, enemy_count: usize, restarts: u32) {
+pub fn draw_text_panel(game: &Game, input: &Input) {
+    let player = &game.player;
     let c = player.contacts;
     let flag = |on: bool, name: &'static str| if on { name } else { "-" };
     let lines = [
@@ -92,13 +94,16 @@ pub fn draw_text_panel(player: &Player, input: &Input, camera: &FollowCamera, en
             flag(c.top, "T"),
             flag(c.bottom, "B")
         ),
-        format!("camera     {:7.1} {:7.1}", camera.center.x, camera.center.y),
-        format!("enemies    {}", enemy_count),
-        format!("restarts   {}", restarts),
+        format!("camera     {:7.1} {:7.1}", game.camera.center.x, game.camera.center.y),
+        format!("enemies    {}", game.enemies.len()),
+        format!("restarts   {}", game.restarts),
+        format!("phase      {:?}", game.phase),
+        format!("hitstop    {}  fade {:.2}", game.hitstop, game.fade),
+        format!("particles  {}", game.fx.particles.len()),
     ];
 
     let line_h = 20.0;
-    draw_rectangle(8.0, 8.0, 300.0, 12.0 + line_h * lines.len() as f32, Color::new(0.0, 0.0, 0.0, 0.6));
+    draw_rectangle(8.0, 8.0, 330.0, 12.0 + line_h * lines.len() as f32, Color::new(0.0, 0.0, 0.0, 0.6));
     for (i, line) in lines.iter().enumerate() {
         draw_text(line, 16.0, 28.0 + line_h * i as f32, 20.0, WHITE);
     }

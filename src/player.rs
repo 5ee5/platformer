@@ -21,6 +21,16 @@ pub struct Player {
     pub jump_cut_available: bool,
     /// Which sides touched a solid tile on the last tick (for the debug overlay).
     pub contacts: Contacts,
+
+    // Things that happened on the last tick, read by the visual effects. They don't
+    // affect movement.
+    /// 1.0 = facing right, -1.0 = facing left. Follows the last direction pressed.
+    pub facing: f32,
+    pub just_jumped: bool,
+    /// Downward speed at the moment of landing, if we landed on the last tick.
+    pub landed_speed: Option<f32>,
+    /// On the ground and holding the direction opposite to our motion.
+    pub skidding: bool,
 }
 
 impl Player {
@@ -34,6 +44,10 @@ impl Player {
             jump_buffer_timer: 0,
             jump_cut_available: false,
             contacts: Contacts::default(),
+            facing: 1.0,
+            just_jumped: false,
+            landed_speed: None,
+            skidding: false,
         }
     }
 
@@ -61,11 +75,15 @@ impl Player {
     /// Advance the player by one physics tick.
     pub fn update(&mut self, input: &Input, map: &Tilemap, dt: f32) {
         self.prev_pos = self.pos;
+        let was_grounded = self.grounded;
+        self.just_jumped = false;
+        self.landed_speed = None;
 
         self.update_horizontal(input, dt);
         self.update_jump(input);
         self.update_vertical(input, dt);
 
+        let speed_before_collision = self.vel.y;
         let (new_pos, contacts) = move_and_collide(map, self.pos, self.size(), self.vel * dt);
         self.pos = new_pos;
         self.contacts = contacts;
@@ -77,6 +95,9 @@ impl Player {
             self.vel.y = 0.0;
         }
         self.grounded = contacts.bottom;
+        if self.grounded && !was_grounded {
+            self.landed_speed = Some(speed_before_collision);
+        }
 
         if self.grounded {
             self.coyote_timer = COYOTE_FRAMES;
@@ -88,6 +109,10 @@ impl Player {
         let target_speed = dir * MAX_RUN_SPEED;
 
         let turning = dir != 0.0 && self.vel.x != 0.0 && dir.signum() != self.vel.x.signum();
+        self.skidding = turning && self.grounded;
+        if dir != 0.0 {
+            self.facing = dir;
+        }
         let mut rate = if dir == 0.0 {
             RUN_DECEL
         } else if turning {
@@ -116,6 +141,7 @@ impl Player {
             self.coyote_timer = 0;
             self.jump_buffer_timer = 0;
             self.jump_cut_available = true;
+            self.just_jumped = true;
             return;
         }
 
@@ -254,6 +280,38 @@ mod tests {
             p.update(&NONE, &map, DT);
         }
         assert!(p.grounded);
+    }
+
+    #[test]
+    fn reports_jump_and_landing_events() {
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        p.update(&PRESS, &map, DT);
+        assert!(p.just_jumped);
+        p.update(&HOLD, &map, DT);
+        assert!(!p.just_jumped, "only on the tick of the jump");
+        let mut landing = None;
+        for _ in 0..120 {
+            p.update(&HOLD, &map, DT);
+            if let Some(speed) = p.landed_speed {
+                landing = Some(speed);
+                break;
+            }
+        }
+        assert!(landing.expect("should have landed") > 100.0);
+        p.update(&NONE, &map, DT);
+        assert_eq!(p.landed_speed, None, "standing still isn't landing");
+    }
+
+    #[test]
+    fn faces_last_direction_pressed() {
+        let map = open_room();
+        let mut p = grounded_player(&map);
+        let left = Input { left: true, ..NONE };
+        p.update(&left, &map, DT);
+        assert_eq!(p.facing, -1.0);
+        p.update(&NONE, &map, DT);
+        assert_eq!(p.facing, -1.0, "keeps facing when the key is released");
     }
 
     #[test]

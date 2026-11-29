@@ -36,3 +36,11 @@ stomps it and bounces you.
 
 Every movement constant lives in `src/tuning.rs`, with a comment on each one.
 Physics runs at a fixed 60 Hz, so the "frames" in that file are physics ticks.
+The same file has the knobs for the visual effects (squash & stretch, particles, screen
+shake, hitstop, death fade) and the color palette.
+
+## Look
+
+Everything is drawn in code from rectangles and a few circles; there are no image files.
+The game renders at 320×180 and is scaled up by whole numbers with sharp pixels, so the
+window shows black bars when its size isn't an exact multiple.
