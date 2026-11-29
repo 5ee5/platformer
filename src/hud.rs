@@ -30,6 +30,27 @@ pub fn draw_hud(game: &Game, area_top_left: Vec2, scale: f32) {
     let big = 16.0 * scale;
 
     match game.phase {
+        Phase::Title { selected } => {
+            // Darken the moving level behind the text a little so it reads clearly.
+            draw_rectangle(area_top_left.x, area_top_left.y, area_size.x, area_size.y, Color::new(0.0, 0.0, 0.0, 0.35));
+            let y = |fraction: f32| area_top_left.y + area_size.y * fraction;
+            centered_text("Platformer", center_x, y(0.3), big * 2.0, COLOR_COIN_LIGHT);
+
+            // "< Level 3 / 10 >", with the arrows only where you can still move.
+            let left = if selected > 0 { "<   " } else { "    " };
+            let right = if selected + 1 < game.levels.len() { "   >" } else { "    " };
+            let pick = format!("{left}Level {} / {}{right}", selected + 1, game.levels.len());
+            centered_text(&pick, center_x, y(0.52), small * 1.2, WHITE);
+            centered_text(&game.level().name, center_x, y(0.52) + big * 1.1, big, COLOR_MOSS_LIGHT);
+
+            // Blink the prompt: on for a second, off for a third of one.
+            if game.fx.tick % 80 < 60 {
+                centered_text("Press jump to start", center_x, y(0.8), small * 1.2, WHITE);
+            }
+            let hint = "Arrows / WASD: move     Space: jump     Esc: back here     F1: debug";
+            centered_text(hint, center_x, y(0.94), small * 0.8, COLOR_DUST);
+            return;
+        }
         Phase::Won => {
             let y = area_top_left.y + area_size.y * 0.4;
             centered_text("You win!", center_x, y, big * 1.5, COLOR_COIN_LIGHT);
