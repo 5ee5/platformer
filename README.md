@@ -36,6 +36,12 @@ Each level needs:
 and can have any number of:
 
 - `Enemy`: walks back and forth, turns at walls, ledges and spikes. Stomp it from above.
+- `Spiky`: walks like an `Enemy`, a bit slower, but with spikes on its back: stomping it
+  hurts you, so jump over it. Give it room: tests require 4 empty tiles above wherever it
+  walks.
+- `Flyer`: floats back and forth in the air, ignoring gravity and walls. Set its `end`
+  point to the cell whose center it flies to (without one it hovers in place). Stomp it
+  from above.
 - `Coin`: collectible. Coins stay collected if you die, and reset when the level starts over.
 - `Checkpoint`: touch it and you respawn there instead of at the start.
 - `MovingPlatform`: resize it horizontally in LDtk, and set its `end` point to the cell
