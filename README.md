@@ -22,7 +22,7 @@ Run tests with `cargo test`.
 
 ## Levels
 
-All 10 levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`,
+All 20 levels live in one [LDtk](https://ldtk.io) project, `assets/levels/world.ldtk`,
 loaded at runtime (relative to the directory you run from). They're played in the order
 of LDtk's level list, and the start screen lets you jump to any of them. Edit in LDtk,
 save, and press R in game.
