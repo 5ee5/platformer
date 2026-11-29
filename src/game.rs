@@ -20,13 +20,16 @@ pub const COIN_BOX: Vec2 = Vec2::new(COIN_SIZE, COIN_SIZE);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Phase {
+    /// The start screen: pick a level with left/right, jump to play it. The selected
+    /// level is shown behind the title, with the camera drifting across it.
+    Title { selected: usize },
     Playing,
     /// The player died. The world freezes and the screen fades out, then the player
     /// respawns when this reaches 0.
     Dying { frames_left: u32 },
     /// Reached the exit. The world freezes and fades out, then the next level starts.
     LevelComplete { frames_left: u32 },
-    /// Finished the last level. Press jump to play again from the start.
+    /// Finished the last level. Press jump to go back to the start screen.
     Won,
 }
 
@@ -59,11 +62,29 @@ pub struct Game {
     pub coins_banked_possible: u32,
     /// How many times the player respawned. Shown in the debug overlay.
     pub restarts: u32,
+    /// Start screen: frames until holding left/right moves the selection again.
+    pub menu_cooldown: u32,
 }
 
 impl Game {
+    /// Start playing level 1 straight away (no start screen). Used by tests.
+    #[cfg(test)]
     pub fn new(levels: Vec<Level>) -> Self {
         Game::starting_at(levels, 0)
+    }
+
+    /// Open on the start screen with level `selected` picked.
+    pub fn with_title_screen(levels: Vec<Level>, selected: usize) -> Self {
+        let mut game = Game::starting_at(levels, selected);
+        game.show_title(game.level_index);
+        game
+    }
+
+    /// Go to the start screen, previewing level `selected`.
+    pub fn show_title(&mut self, selected: usize) {
+        self.start_level(selected);
+        self.title_frames = 0;
+        self.phase = Phase::Title { selected: self.level_index };
     }
 
     /// Start on a particular level (clamped to the last one).
@@ -89,6 +110,7 @@ impl Game {
             coins_banked: 0,
             coins_banked_possible: 0,
             restarts: 0,
+            menu_cooldown: 0,
         };
         game.start_level(index);
         game
@@ -172,6 +194,10 @@ impl Game {
         }
 
         match self.phase {
+            Phase::Title { selected } => {
+                self.step_title_screen(input, selected);
+                return;
+            }
             Phase::Playing => {}
             Phase::Dying { frames_left } => {
                 self.hold_still();
@@ -203,9 +229,7 @@ impl Game {
             Phase::Won => {
                 self.hold_still();
                 if input.jump_pressed {
-                    self.coins_banked = 0;
-                    self.coins_banked_possible = 0;
-                    self.start_level(0);
+                    self.show_title(0);
                 }
                 return;
             }
@@ -277,6 +301,51 @@ impl Game {
         }
 
         self.camera.update(self.player.center(), VIEW_SIZE, level_size);
+    }
+}
+
+impl Game {
+    fn step_title_screen(&mut self, input: &Input, selected: usize) {
+        self.fade = (self.fade - 1.0 / FADE_FRAMES as f32).max(0.0);
+
+        if input.jump_pressed {
+            // A fresh run: the win screen totals start from here.
+            self.coins_banked = 0;
+            self.coins_banked_possible = 0;
+            self.start_level(selected);
+            return;
+        }
+
+        // Left/right moves the selection once per press, then repeats while held.
+        let dir = input.move_dir();
+        if dir == 0.0 {
+            self.menu_cooldown = 0;
+        } else if self.menu_cooldown > 0 {
+            self.menu_cooldown -= 1;
+        } else {
+            let last = self.levels.len() as i32 - 1;
+            let new = (selected as i32 + dir as i32).clamp(0, last) as usize;
+            if new != selected {
+                self.show_title(new);
+            }
+            self.menu_cooldown = MENU_REPEAT_FRAMES;
+        }
+
+        // Behind the title, the level carries on without the player: platforms and
+        // enemies move, and the camera drifts slowly back and forth across it.
+        let level = &self.levels[self.level_index];
+        for p in &mut self.platforms {
+            p.update(DT);
+        }
+        for enemy in &mut self.enemies {
+            enemy.update(&level.map, DT);
+        }
+        self.enemies.retain(|e| !e.is_gone(&level.map));
+        let t = self.fx.tick as f32 * DT * TITLE_PAN_SPEED;
+        let size = level.map.pixel_size();
+        // A slow sweep across the whole level; clamping keeps the view inside it.
+        let target = vec2(size.x * (0.5 - 0.5 * t.cos()), size.y * (0.5 + 0.25 * (t * 0.7).sin()));
+        self.camera.update(target, VIEW_SIZE, size);
     }
 }
 
@@ -498,8 +567,53 @@ pub mod tests {
         }
         assert_eq!(game.phase, Phase::Won, "waits on the win screen");
         game.step(&PRESS);
-        assert_eq!((game.level_index, game.phase), (0, Phase::Playing));
-        assert_eq!(game.coins_banked, 0);
+        assert_eq!(game.phase, Phase::Title { selected: 0 }, "back to the start screen");
+    }
+
+    fn three_levels() -> Vec<Level> {
+        let mut levels = two_levels();
+        levels.push(level_from_ascii(&["#.......#", "#P.....X#", "#########"]));
+        levels
+    }
+
+    #[test]
+    fn start_screen_picks_a_level_and_starts_it() {
+        let mut game = Game::with_title_screen(three_levels(), 0);
+        assert_eq!(game.phase, Phase::Title { selected: 0 });
+        game.step(&run(false));
+        assert_eq!(game.phase, Phase::Title { selected: 0 }, "can't go left of the first level");
+
+        // One step per press...
+        game.step(&IDLE);
+        game.step(&run(true));
+        assert_eq!(game.phase, Phase::Title { selected: 1 });
+        game.step(&run(true));
+        assert_eq!(game.phase, Phase::Title { selected: 1 }, "holding doesn't skip instantly");
+        // ...repeating after MENU_REPEAT_FRAMES while held, stopping at the last level.
+        for _ in 0..MENU_REPEAT_FRAMES * 3 {
+            game.step(&run(true));
+        }
+        assert_eq!(game.phase, Phase::Title { selected: 2 });
+        assert_eq!(game.level_index, 2, "the selected level is shown behind the title");
+
+        game.coins_banked = 5;
+        game.step(&PRESS);
+        assert_eq!((game.phase, game.level_index), (Phase::Playing, 2));
+        assert_eq!(game.coins_banked, 0, "a run from the start screen starts its totals fresh");
+        assert_eq!(game.title_frames, LEVEL_TITLE_FRAMES);
+    }
+
+    #[test]
+    fn start_screen_preview_never_hurts_anyone() {
+        let mut game = Game::with_title_screen(level::parse_ldtk(level::WORLD_JSON).unwrap(), 0);
+        let mut camera_moved = false;
+        let start = game.camera.center;
+        for _ in 0..2000 {
+            game.step(&IDLE);
+            camera_moved |= game.camera.center != start;
+        }
+        assert!(matches!(game.phase, Phase::Title { .. }));
+        assert!(camera_moved, "camera should drift across the level");
     }
 
     #[test]
