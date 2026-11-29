@@ -17,6 +17,7 @@ use crate::effects::Particle;
 use crate::enemy::Enemy;
 use crate::platform::Platform;
 use crate::player::Player;
+use crate::theme::Palette;
 use crate::tuning::*;
 
 /// The camera's top-left corner snapped to whole pixels, plus the fraction that was
@@ -44,7 +45,7 @@ fn rect(x: f32, y: f32, w: f32, h: f32, color: Color) {
 // --- Level ---------------------------------------------------------------------------
 
 /// Draw the tiles that are on screen.
-pub fn draw_level(map: &Tilemap, view_top_left: Vec2) {
+pub fn draw_level(map: &Tilemap, view_top_left: Vec2, palette: &Palette) {
     let first_tx = (view_top_left.x / TILE_SIZE).floor() as i32;
     let first_ty = (view_top_left.y / TILE_SIZE).floor() as i32;
     let cols = (VIEW_WIDTH / TILE_SIZE) as i32 + 1;
@@ -56,7 +57,7 @@ pub fn draw_level(map: &Tilemap, view_top_left: Vec2) {
                 continue;
             }
             match map.tile(tx, ty) {
-                Tile::Solid => draw_tile(map, tx, ty),
+                Tile::Solid => draw_tile(map, tx, ty, palette),
                 Tile::Spikes => draw_spikes(map, tx, ty),
                 Tile::Empty => {}
             }
@@ -64,11 +65,11 @@ pub fn draw_level(map: &Tilemap, view_top_left: Vec2) {
     }
 }
 
-/// One stone tile, shaded according to which of its sides are exposed. Light comes from
-/// above: exposed tops get moss, exposed bottoms and right sides are in shadow, exposed
+/// One tile, shaded according to which of its sides are exposed, in the scene's colors.
+/// Light comes from above: exposed tops get moss (or beach grass), exposed bottoms and right sides are in shadow, exposed
 /// left sides catch a highlight. Tiles buried inside walls are darker, so the walkable
 /// surface reads clearly.
-fn draw_tile(map: &Tilemap, tx: i32, ty: i32) {
+fn draw_tile(map: &Tilemap, tx: i32, ty: i32, p: &Palette) {
     let (x, y) = (tx as f32 * TILE_SIZE, ty as f32 * TILE_SIZE);
     let s = TILE_SIZE;
     let open_above = !map.is_solid(tx, ty - 1);
@@ -77,41 +78,41 @@ fn draw_tile(map: &Tilemap, tx: i32, ty: i32) {
     let open_right = !map.is_solid(tx + 1, ty);
     let buried = !(open_above || open_below || open_left || open_right);
 
-    rect(x, y, s, s, if buried { COLOR_TILE_DEEP } else { COLOR_TILE });
+    rect(x, y, s, s, if buried { p.tile_deep } else { p.tile });
 
     // A couple of specks per tile at random spots, so the stone isn't flat.
     for k in 0..2 {
         if hash2(tx, ty, 40 + k) < 0.6 {
             let sx = x + 2.0 + (hash2(tx, ty, 50 + k) * 11.0).floor();
             let sy = y + 4.0 + (hash2(tx, ty, 60 + k) * 9.0).floor();
-            let color = if buried { COLOR_TILE } else { COLOR_TILE_SPECK };
+            let color = if buried { p.tile } else { p.tile_speck };
             rect(sx, sy, 2.0, 1.0, color);
         }
     }
 
     if open_left {
-        rect(x, y, 1.0, s, COLOR_TILE_LIGHT_EDGE);
+        rect(x, y, 1.0, s, p.tile_light_edge);
     }
     if open_right {
-        rect(x + s - 1.0, y, 1.0, s, COLOR_TILE_SHADOW);
+        rect(x + s - 1.0, y, 1.0, s, p.tile_shadow);
     }
     if open_below {
-        rect(x, y + s - 2.0, s, 2.0, COLOR_TILE_SHADOW);
+        rect(x, y + s - 2.0, s, 2.0, p.tile_shadow);
     }
     if open_above {
-        rect(x, y, s, 3.0, COLOR_MOSS);
-        rect(x, y, s, 1.0, COLOR_MOSS_LIGHT);
+        rect(x, y, s, 3.0, p.top);
+        rect(x, y, s, 1.0, p.top_light);
         for col in 0..s as i32 {
             let h = hash2(tx * 16 + col, ty, 70);
             if h < 0.2 {
                 // Moss dripping a little further down the face.
-                rect(x + col as f32, y + 3.0, 1.0, if h < 0.07 { 2.0 } else { 1.0 }, COLOR_MOSS);
+                rect(x + col as f32, y + 3.0, 1.0, if h < 0.07 { 2.0 } else { 1.0 }, p.top);
             } else if h > 0.85 {
                 // Grass tufts poking up above the surface (purely decorative; they
                 // stick out into empty space but have no collision).
-                rect(x + col as f32, y - 1.0, 1.0, 1.0, COLOR_MOSS_LIGHT);
+                rect(x + col as f32, y - 1.0, 1.0, 1.0, p.top_light);
                 if h > 0.95 {
-                    rect(x + col as f32, y - 2.0, 1.0, 1.0, COLOR_MOSS_LIGHT);
+                    rect(x + col as f32, y - 2.0, 1.0, 1.0, p.top_light);
                 }
             }
         }

@@ -641,6 +641,46 @@ pub mod tests {
         assert_eq!(game.player.riding, Some(0));
     }
 
+    /// Is there ground or a platform just ahead of the player's front foot (to the right)?
+    fn support_ahead(game: &Game) -> bool {
+        let p = &game.player;
+        let x = p.pos.x + PLAYER_W + 2.0;
+        let feet = p.pos.y + PLAYER_H;
+        let tile_below = game.level().map.is_solid((x / TILE_SIZE).floor() as i32, ((feet + 1.0) / TILE_SIZE).floor() as i32);
+        let platform_below = game
+            .platforms
+            .iter()
+            .any(|pl| pl.pos.x <= x && x < pl.pos.x + pl.size.x && (pl.pos.y - feet).abs() < 1.0);
+        tile_below || platform_below
+    }
+
+    /// The summit's ferries, played in real time with the platforms moving: a player
+    /// who never jumps and only walks right when there's something to step onto must
+    /// get from the second checkpoint to the third. That only works if every ferry
+    /// really comes flush with the stop it leaves from and the one it goes to.
+    #[test]
+    fn summit_ferries_can_be_crossed_in_real_time_without_jumping() {
+        let levels = level::parse_ldtk(level::WORLD_JSON).unwrap();
+        let index = levels.iter().position(|l| l.name == "The summit").unwrap();
+        let mut game = Game::starting_at(levels, index);
+        // Checkpoints in left-to-right order (the level file doesn't promise an order).
+        let mut by_x: Vec<usize> = (0..game.level().checkpoints.len()).collect();
+        by_x.sort_by(|&a, &b| game.level().checkpoints[a].x.total_cmp(&game.level().checkpoints[b].x));
+        let (second, third) = (by_x[1], by_x[2]);
+        game.respawn_feet = game.level().checkpoints[second];
+        game.active_checkpoint = Some(second);
+        game.respawn();
+        for _ in 0..6000 {
+            let input = if support_ahead(&game) { run(true) } else { IDLE };
+            game.step(&input);
+            assert_eq!(game.phase, Phase::Playing, "died at {:?}", game.player.pos);
+            if game.active_checkpoint == Some(third) {
+                return;
+            }
+        }
+        panic!("didn't reach the third checkpoint; stuck at {:?}", game.player.pos);
+    }
+
     #[test]
     fn new_game_fades_in() {
         let mut game = Game::new(two_levels());
