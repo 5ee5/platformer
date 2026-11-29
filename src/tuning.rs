@@ -1,4 +1,7 @@
-//! Every gameplay number lives here so it can be tuned in one place.
+//! Every gameplay number lives here so it can be tuned in one place, along with the
+//! main knobs for visual effects and the color palette. (Pixel-level drawing details,
+//! like where the eyes sit or how tall the background hills are, live next to the code
+//! that draws them in render.rs, background.rs and effects.rs.)
 //!
 //! Units:
 //! - Distances are in world pixels. One tile is 16 px.
@@ -34,8 +37,10 @@ pub const TILE_SIZE: f32 = 16.0;
 // View
 // ---------------------------------------------------------------------------
 
-/// How many world pixels tall the visible area is. The window is scaled to fit,
-/// so a smaller number = more zoomed in.
+/// The game is drawn at VIEW_WIDTH × VIEW_HEIGHT pixels, then scaled up to the window by
+/// the largest whole number that fits (black bars fill the rest). Whole-number scaling
+/// keeps every pixel square and sharp. The default 960×540 window is exactly 3×.
+pub const VIEW_WIDTH: f32 = 320.0;
 pub const VIEW_HEIGHT: f32 = 180.0;
 
 /// Camera smoothing: each frame the camera moves this fraction of the remaining
@@ -136,22 +141,103 @@ pub const STOMP_TOLERANCE: f32 = 4.0;
 pub const ENEMY_SQUASH_FRAMES: u32 = 20;
 
 // ---------------------------------------------------------------------------
-// Colors (placeholder art)
+// Visual feedback. None of this changes how anything moves, but hitstop and the death
+// sequence do pause the game for their duration.
 // ---------------------------------------------------------------------------
 
-pub const COLOR_BACKGROUND: Color = Color::new(0.10, 0.11, 0.16, 1.0);
-pub const COLOR_PLAYER: Color = Color::new(0.95, 0.75, 0.25, 1.0);
-pub const COLOR_ENEMY: Color = Color::new(0.88, 0.28, 0.28, 1.0);
-pub const COLOR_TILE: Color = Color::new(0.35, 0.38, 0.48, 1.0);
+/// On jumping, the player is drawn this much taller (0.25 = 25%) and proportionally
+/// thinner, then springs back.
+pub const JUMP_STRETCH: f32 = 0.25;
+
+/// On landing at MAX_FALL_SPEED, the player is drawn this much shorter and wider.
+/// Softer landings squash proportionally less.
+pub const LAND_SQUASH: f32 = 0.35;
+
+/// Landings slower than this (px/s) don't squash or kick up dust, so walking off a
+/// small step doesn't look like a crash.
+pub const LAND_EFFECT_MIN_SPEED: f32 = 120.0;
+
+/// How quickly squash/stretch springs back: the fraction of the way back to normal
+/// shape covered each frame.
+pub const SQUASH_RECOVERY: f32 = 0.18;
+
+/// Dust particles kicked up by a jump, and by a hard landing.
+pub const DUST_ON_JUMP: u32 = 5;
+pub const DUST_ON_LAND: u32 = 8;
+
+/// Chunks that fly out when an enemy is stomped, and when the player dies.
+pub const BURST_ON_STOMP: u32 = 14;
+pub const BURST_ON_DEATH: u32 = 24;
+
+/// The whole game freezes for this many frames when you stomp an enemy ("hitstop").
+/// A tiny pause makes the hit feel weighty. 0 = off.
+pub const HITSTOP_FRAMES: u32 = 3;
+
+/// Screen shake is driven by a "trauma" value from 0 to 1. Each event adds to it, it
+/// fades by SHAKE_DECAY per frame, and the shake distance is trauma² × SHAKE_MAX_OFFSET
+/// px, so small bumps are subtle and big hits are strong.
+pub const SHAKE_MAX_OFFSET: f32 = 4.0;
+pub const SHAKE_DECAY: f32 = 0.04;
+pub const SHAKE_ON_STOMP: f32 = 0.45;
+pub const SHAKE_ON_DEATH: f32 = 0.8;
+
+/// After being hit, frames until the level restarts. The screen fades to black over the
+/// last FADE_FRAMES of this, then fades back in over FADE_FRAMES after the restart.
+/// Falling into a pit skips straight to the fade, since there's nothing left to see.
+pub const DEATH_FRAMES: u32 = 50;
+pub const FADE_FRAMES: u32 = 20;
+
+/// How often the player blinks (frames between blinks), and how long a blink lasts.
+pub const BLINK_INTERVAL_FRAMES: u64 = 200;
+pub const BLINK_FRAMES: u64 = 7;
+
+// ---------------------------------------------------------------------------
+// Colors
+// ---------------------------------------------------------------------------
+
+/// Sky gradient, from the top of the screen to the horizon.
+pub const COLOR_SKY_TOP: Color = Color::new(0.07, 0.07, 0.18, 1.0);
+pub const COLOR_SKY_MID: Color = Color::new(0.22, 0.15, 0.36, 1.0);
+pub const COLOR_SKY_HORIZON: Color = Color::new(0.66, 0.36, 0.46, 1.0);
+pub const COLOR_STAR: Color = Color::new(0.92, 0.88, 1.0, 1.0);
+pub const COLOR_MOON: Color = Color::new(0.98, 0.88, 0.72, 1.0);
+/// Background silhouettes, farthest to nearest. Farther = closer to the sky color.
+pub const COLOR_HILLS_FAR: Color = Color::new(0.33, 0.22, 0.42, 1.0);
+pub const COLOR_PILLARS_MID: Color = Color::new(0.20, 0.15, 0.31, 1.0);
+pub const COLOR_HILLS_NEAR: Color = Color::new(0.12, 0.10, 0.21, 1.0);
+
+/// Level tiles: the main stone color, a darker shade for tiles buried inside walls,
+/// the moss on walkable top surfaces (plus its highlight), and edge shading.
+pub const COLOR_TILE: Color = Color::new(0.24, 0.29, 0.42, 1.0);
+pub const COLOR_TILE_DEEP: Color = Color::new(0.18, 0.22, 0.33, 1.0);
+pub const COLOR_TILE_SPECK: Color = Color::new(0.30, 0.36, 0.50, 1.0);
+pub const COLOR_TILE_LIGHT_EDGE: Color = Color::new(0.33, 0.39, 0.54, 1.0);
+pub const COLOR_TILE_SHADOW: Color = Color::new(0.13, 0.15, 0.25, 1.0);
+pub const COLOR_MOSS: Color = Color::new(0.37, 0.68, 0.54, 1.0);
+pub const COLOR_MOSS_LIGHT: Color = Color::new(0.61, 0.88, 0.69, 1.0);
+
+/// Characters. The outline is a dark border that keeps them readable on any background.
+pub const COLOR_OUTLINE: Color = Color::new(0.08, 0.06, 0.12, 1.0);
+pub const COLOR_PLAYER: Color = Color::new(1.0, 0.76, 0.27, 1.0);
+pub const COLOR_PLAYER_SHADE: Color = Color::new(0.85, 0.54, 0.17, 1.0);
+pub const COLOR_ENEMY: Color = Color::new(0.91, 0.31, 0.36, 1.0);
+pub const COLOR_ENEMY_SHADE: Color = Color::new(0.64, 0.19, 0.29, 1.0);
+pub const COLOR_EYE: Color = Color::new(1.0, 0.97, 0.91, 1.0);
+pub const COLOR_PUPIL: Color = Color::new(0.10, 0.08, 0.14, 1.0);
+
+/// Particles.
+pub const COLOR_DUST: Color = Color::new(0.85, 0.81, 0.91, 1.0);
+
 /// Debug overlay: the player's collision box.
 pub const COLOR_DEBUG_BOX: Color = Color::new(0.2, 1.0, 0.4, 1.0);
 /// Debug overlay: solid tiles near the player (the ones collision is checking).
-pub const COLOR_DEBUG_TILE: Color = Color::new(0.3, 0.7, 1.0, 0.8);
+/// Debug colors are drawn into the low-res image, so keep them opaque (see render.rs).
+pub const COLOR_DEBUG_TILE: Color = Color::new(0.3, 0.7, 1.0, 1.0);
 /// Debug overlay: the side of the player that touched a tile this frame.
 pub const COLOR_DEBUG_CONTACT: Color = Color::new(1.0, 0.25, 0.25, 1.0);
 /// Debug overlay: spawn points loaded from the level file.
 pub const COLOR_DEBUG_SPAWN: Color = Color::new(1.0, 0.4, 1.0, 1.0);
 /// Debug overlay: camera center, and a line to the point it's following.
-pub const COLOR_DEBUG_CAMERA: Color = Color::new(1.0, 1.0, 0.3, 0.8);
+pub const COLOR_DEBUG_CAMERA: Color = Color::new(1.0, 1.0, 0.3, 1.0);
 /// Debug overlay: enemy collision boxes, facing direction and ledge probe.
 pub const COLOR_DEBUG_ENEMY: Color = Color::new(1.0, 0.6, 0.1, 1.0);
