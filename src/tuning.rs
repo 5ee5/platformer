@@ -173,6 +173,14 @@ pub const ENEMY_H: f32 = 12.0;
 /// as the player.
 pub const ENEMY_SPEED: f32 = 30.0;
 
+/// Spiky enemies (can't be stomped) walk a little slower, to give you time to jump them.
+pub const SPIKY_SPEED: f32 = 22.0;
+
+/// Flyer collision box in px, and how fast it glides along its path (px/s).
+pub const FLYER_W: f32 = 14.0;
+pub const FLYER_H: f32 = 10.0;
+pub const FLYER_SPEED: f32 = 35.0;
+
 /// Upward speed given to the player after stomping an enemy (px/s).
 /// Peak bounce height ≈ STOMP_BOUNCE_SPEED² / (2 · GRAVITY) ≈ 31 px.
 pub const STOMP_BOUNCE_SPEED: f32 = 260.0;
@@ -257,6 +265,11 @@ pub const COLOR_PLAYER: Color = Color::new(1.0, 0.76, 0.27, 1.0);
 pub const COLOR_PLAYER_SHADE: Color = Color::new(0.85, 0.54, 0.17, 1.0);
 pub const COLOR_ENEMY: Color = Color::new(0.91, 0.31, 0.36, 1.0);
 pub const COLOR_ENEMY_SHADE: Color = Color::new(0.64, 0.19, 0.29, 1.0);
+pub const COLOR_SPIKY: Color = Color::new(0.56, 0.40, 0.82, 1.0);
+pub const COLOR_SPIKY_SHADE: Color = Color::new(0.36, 0.24, 0.58, 1.0);
+pub const COLOR_FLYER: Color = Color::new(0.96, 0.47, 0.72, 1.0);
+pub const COLOR_FLYER_SHADE: Color = Color::new(0.72, 0.28, 0.52, 1.0);
+pub const COLOR_WING: Color = Color::new(0.98, 0.92, 0.96, 1.0);
 pub const COLOR_EYE: Color = Color::new(1.0, 0.97, 0.91, 1.0);
 pub const COLOR_PUPIL: Color = Color::new(0.10, 0.08, 0.14, 1.0);
 

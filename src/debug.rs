@@ -3,6 +3,7 @@
 use macroquad::prelude::*;
 
 use crate::collision::Tile;
+use crate::enemy::EnemyKind;
 use crate::game::{Game, CHECKPOINT_SIZE, COIN_BOX, EXIT_SIZE};
 use crate::input::Input;
 use crate::level::box_at_feet;
@@ -39,7 +40,13 @@ pub fn draw_world(game: &Game) {
     }
 
     // Spawn points from the level file: small crosses at the "feet" position.
-    let spawns = std::iter::once(level.player_spawn).chain(level.enemy_spawns.iter().copied());
+    let spawns = std::iter::once(level.player_spawn)
+        .chain(level.enemy_spawns.iter().copied())
+        .chain(level.spiky_spawns.iter().copied());
+    // Flyer paths.
+    for f in &level.flyers {
+        draw_line(f.start.x, f.start.y, f.end.x, f.end.y, 1.0, COLOR_DEBUG_ENEMY);
+    }
     for p in spawns {
         draw_line(p.x - 3.0, p.y - 3.0, p.x + 3.0, p.y + 3.0, 1.0, COLOR_DEBUG_SPAWN);
         draw_line(p.x - 3.0, p.y + 3.0, p.x + 3.0, p.y - 3.0, 1.0, COLOR_DEBUG_SPAWN);
@@ -60,14 +67,17 @@ pub fn draw_world(game: &Game) {
         draw_line(def.start.x, def.start.y, def.end.x, def.end.y, 1.0, COLOR_DEBUG_CAMERA);
     }
 
-    // Enemies: box, an arrow line for walking direction, and the ledge-probe point.
+    // Enemies: box, an arrow line for the direction it's going, and (for walkers) the
+    // ledge-probe point.
     for e in &game.enemies {
-        draw_rectangle_lines(e.pos.x, e.pos.y, ENEMY_W, ENEMY_H, 1.0, COLOR_DEBUG_ENEMY);
+        box_lines(e.pos, e.size(), COLOR_DEBUG_ENEMY);
         if e.is_alive() {
             let mid = e.pos + e.size() / 2.0;
             draw_line(mid.x, mid.y, mid.x + e.dir * 8.0, mid.y, 1.0, COLOR_DEBUG_ENEMY);
-            let probe = e.ledge_probe();
-            draw_rectangle(probe.x - 1.0, probe.y - 1.0, 2.0, 2.0, COLOR_DEBUG_ENEMY);
+            if e.kind != EnemyKind::Flyer {
+                let probe = e.ledge_probe();
+                draw_rectangle(probe.x - 1.0, probe.y - 1.0, 2.0, 2.0, COLOR_DEBUG_ENEMY);
+            }
         }
     }
 

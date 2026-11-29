@@ -14,7 +14,7 @@ use macroquad::shapes::draw_rectangle;
 use crate::background::hash2;
 use crate::collision::{Tile, Tilemap};
 use crate::effects::Particle;
-use crate::enemy::Enemy;
+use crate::enemy::{Enemy, EnemyKind};
 use crate::platform::Platform;
 use crate::player::Player;
 use crate::theme::Palette;
@@ -294,29 +294,58 @@ pub fn draw_player(player: &Player, scale: Vec2, alpha: f32, tick: u64, camera_f
     }
 }
 
-pub fn draw_enemy(enemy: &Enemy, alpha: f32, camera_fraction: Vec2) {
+pub fn draw_enemy(enemy: &Enemy, alpha: f32, camera_fraction: Vec2, tick: u64) {
     let pos = snap(enemy.prev_pos.lerp(enemy.pos, alpha), camera_fraction);
-    let (x, w) = (pos.x, ENEMY_W);
+    let (body, shade) = match enemy.kind {
+        EnemyKind::Walker => (COLOR_ENEMY, COLOR_ENEMY_SHADE),
+        EnemyKind::Spiky => (COLOR_SPIKY, COLOR_SPIKY_SHADE),
+        EnemyKind::Flyer => (COLOR_FLYER, COLOR_FLYER_SHADE),
+    };
+    let size = enemy.size();
 
     if !enemy.is_alive() {
         // Squashed flat, with its eyes as two dots.
-        let h = 4.0;
-        let y = pos.y + ENEMY_H - h;
+        let (x, w, h) = (pos.x, size.x, 4.0);
+        let y = pos.y + size.y - h;
         rect(x - 2.0, y - 1.0, w + 4.0, h + 1.0, COLOR_OUTLINE);
-        rect(x - 1.0, y, w + 2.0, h - 1.0, COLOR_ENEMY_SHADE);
+        rect(x - 1.0, y, w + 2.0, h - 1.0, shade);
         rect(x + 4.0, y + 1.0, 1.0, 1.0, COLOR_EYE);
         rect(x + w - 5.0, y + 1.0, 1.0, 1.0, COLOR_EYE);
         return;
     }
 
+    match enemy.kind {
+        EnemyKind::Walker => {
+            draw_walker(pos, enemy.dir, body, shade);
+        }
+        EnemyKind::Spiky => {
+            let bob = draw_walker(pos, enemy.dir, body, shade);
+            // Three metal spikes along its back, sticking up out of the body.
+            for k in 0..3 {
+                let sx = pos.x + 1.0 + k as f32 * 4.5;
+                let top = pos.y + bob - 4.0;
+                rect(sx, top + 1.0, 4.0, 3.0, COLOR_OUTLINE);
+                rect(sx + 1.0, top, 2.0, 1.0, COLOR_OUTLINE);
+                rect(sx + 1.0, top + 1.0, 1.0, 3.0, COLOR_SPIKE);
+                rect(sx + 2.0, top + 2.0, 1.0, 2.0, COLOR_SPIKE_SHADE);
+            }
+        }
+        EnemyKind::Flyer => draw_flyer(pos, enemy.dir, tick, body, shade),
+    }
+}
+
+/// A walker (or spiky) body with stepping feet and grumpy eyes. Returns how far the
+/// body bobbed down this frame (0 or 1 px), so things drawn on top can follow it.
+fn draw_walker(pos: Vec2, dir: f32, body: Color, shade: Color) -> f32 {
+    let (x, w) = (pos.x, ENEMY_W);
     // Body bobs down a pixel on alternate steps; the feet (bottom 2 rows) take turns.
     let step = step_phase(pos.x, 3.0);
     let bob = if step { 1.0 } else { 0.0 };
     let body_h = ENEMY_H - 2.0;
     let y = pos.y + bob;
     rect(x - 1.0, y - 1.0, w + 2.0, body_h + 2.0, COLOR_OUTLINE);
-    rect(x, y, w, body_h, COLOR_ENEMY);
-    rect(x, y + body_h - 2.0, w, 2.0, COLOR_ENEMY_SHADE);
+    rect(x, y, w, body_h, body);
+    rect(x, y + body_h - 2.0, w, 2.0, shade);
 
     let feet_y = pos.y + ENEMY_H - 2.0;
     let (lift_left, lift_right) = if step { (1.0, 0.0) } else { (0.0, 1.0) };
@@ -324,15 +353,41 @@ pub fn draw_enemy(enemy: &Enemy, alpha: f32, camera_fraction: Vec2) {
     rect(x + w - 5.0, feet_y - lift_right, 4.0, 2.0, COLOR_OUTLINE);
 
     // Grumpy eyes: the top row of each eye is covered by a dark "eyelid".
-    let d = enemy.dir;
-    let eyes_x = if d > 0.0 { x + w - 9.0 } else { x + 2.0 };
+    let eyes_x = if dir > 0.0 { x + w - 9.0 } else { x + 2.0 };
     let eye_y = y + 2.0;
     for ex in [eyes_x, eyes_x + 4.0] {
         rect(ex, eye_y, 3.0, 3.0, COLOR_EYE);
         rect(ex, eye_y, 3.0, 1.0, COLOR_OUTLINE);
-        let pupil_x = if d > 0.0 { ex + 2.0 } else { ex };
+        let pupil_x = if dir > 0.0 { ex + 2.0 } else { ex };
         rect(pupil_x, eye_y + 1.0, 1.0, 2.0, COLOR_PUPIL);
     }
+    bob
+}
+
+/// A round flying body with one big eye and flapping wings, bobbing gently in the air.
+/// (The bob is only drawn; the collision box doesn't move with it.)
+fn draw_flyer(pos: Vec2, dir: f32, tick: u64, body: Color, shade: Color) {
+    let (w, h) = (FLYER_W, FLYER_H);
+    let bob = if (tick / 15).is_multiple_of(2) { 0.0 } else { 1.0 };
+    let (x, y) = (pos.x, pos.y + bob);
+    // Wings: up on one frame, down the next.
+    let wings_up = (tick / 5).is_multiple_of(2);
+    let wing_y = if wings_up { y - 3.0 } else { y + 3.0 };
+    for wx in [x - 4.0, x + w] {
+        rect(wx, wing_y, 4.0, 4.0, COLOR_OUTLINE);
+        rect(wx + 1.0, wing_y + 1.0, 2.0, 2.0, COLOR_WING);
+    }
+    // Body with the corners cut off, so it reads as round.
+    rect(x, y - 1.0, w, h + 2.0, COLOR_OUTLINE);
+    rect(x - 1.0, y, w + 2.0, h, COLOR_OUTLINE);
+    rect(x + 1.0, y, w - 2.0, h, body);
+    rect(x, y + 1.0, w, h - 2.0, body);
+    rect(x + 1.0, y + h - 3.0, w - 2.0, 2.0, shade);
+    // One big eye toward the way it's flying.
+    let ex = if dir > 0.0 { x + w - 7.0 } else { x + 2.0 };
+    rect(ex, y + 2.0, 5.0, 4.0, COLOR_EYE);
+    let px = if dir > 0.0 { ex + 3.0 } else { ex };
+    rect(px, y + 3.0, 2.0, 2.0, COLOR_PUPIL);
 }
 
 /// Alternates between false and true every `stride` px of horizontal position. Ties a

@@ -12,8 +12,10 @@ the change you made here).
 Each level is a function that builds a Grid (tile cells, inclusive ranges):
   solid / empty / spikes / lava   fill tiles ('#', '.', '^', '~')
   put(ch, x, y)                   place an object in an empty cell: 'P' player start,
-                                  'E' enemy, 'X' exit, 'C' checkpoint (all standing on
-                                  the floor of that cell)
+                                  'E' enemy, 'S' spiky enemy, 'X' exit, 'C' checkpoint
+                                  (all standing on the floor of that cell)
+  replace(old, new, x, y)         swap one object for another (e.g. 'E' for 'S')
+  flyer(x, y, ex, ey)             a flyer gliding between two cell centers
   coins((x, y), ...)              coins at cell centers
   platform(x, y, tiles, ex, ey)   a moving platform `tiles` wide whose top-left cell
                                   travels from (x, y) to (ex, ey)
@@ -49,6 +51,7 @@ class Grid:
         self.solid(0, 0, 0, h - 1)
         self.solid(w - 1, 0, w - 1, h - 1)
         self.platforms = []
+        self.flyers = []
 
     def fill(self, ch, x0, y0, x1, y1):
         for y in range(y0, y1 + 1):
@@ -82,8 +85,19 @@ class Grid:
         self.platforms.append((x, y, tiles, end_x, end_y))
         return self
 
+    def flyer(self, x, y, end_x, end_y):
+        """A flyer gliding between the centers of cells (x, y) and (end_x, end_y)."""
+        self.flyers.append((x, y, end_x, end_y))
+        return self
+
+    def replace(self, old, new, x, y):
+        """Swap one object for another, e.g. a walker ('E') for a spiky ('S')."""
+        assert self.cells[y][x] == old, f"cell {x},{y} is {self.cells[y][x]!r}, not {old!r}"
+        self.cells[y][x] = new
+        return self
+
     def spec(self, name):
-        return dict(name=name, rows=["".join(r) for r in self.cells], platforms=self.platforms)
+        return dict(name=name, rows=["".join(r) for r in self.cells], platforms=self.platforms, flyers=self.flyers)
 
 
 def first_steps():
@@ -375,6 +389,7 @@ def stairway():
     g.coins((7, 12), (12, 10), (17, 8), (22, 6), (28, 7), (33, 9), (38, 11), (43, 13))
     g.solid(45, 16, 50, 18)
     g.put("X", 48, 15)
+    g.flyer(21, 12, 21, 6)                       # a flyer guarding the gap below the peak
     return g.spec("Stairway")
 
 
@@ -397,6 +412,7 @@ def enemy_alley():
     g.coins((16, 11), (46, 11))
     g.solid(68, 11, 68, 11)
     g.put("X", 69, 11)
+    g.replace("E", "S", 27, 11)                  # one of the pair is a spiky
     return g.spec("Enemy_alley")
 
 
@@ -446,6 +462,7 @@ def descent():
     g.put("E", 25, 28)
     g.coins((15, 25), (32, 28))
     g.put("X", 36, 28)
+    g.put("S", 20, 28)                           # a spiky on the bottom floor
     return g.spec("Descent")
 
 
@@ -522,6 +539,7 @@ def sky_islands():
     g.coins((70, 9))
     g.solid(78, 10, 82, 21)
     g.put("X", 80, 9)
+    g.flyer(29, 14, 29, 8)                       # rising and falling between two islands
     return g.spec("Sky_islands")
 
 
@@ -572,6 +590,7 @@ def spike_maze():
     g.spikes(42, 42, 21)
     g.coins((13, 19), (25, 19), (26, 19), (42, 18), (50, 21))
     g.put("X", 56, 21)
+    g.replace("E", "S", 35, 21)
     return g.spec("Spike_maze")
 
 
@@ -616,6 +635,7 @@ def the_summit():
     g.put("E", 110, 3)
     g.coins((107, 3), (113, 3))
     g.put("X", 116, 3)
+    g.replace("E", "S", 15, 26)                  # the approach has a spiky now
     return g.spec("The_summit")
 
 
@@ -637,6 +657,7 @@ def ember_steps():
     g.lava(48, 11, 51, 13)                       # a wide one: take a run-up
     g.coins((49, 8), (50, 8))
     g.put("X", 54, 10)
+    g.replace("E", "S", 38, 10)
     return g.spec("Ember_steps")
 
 
@@ -666,6 +687,7 @@ def lava_lake():
     g.solid(73, 12, 82, 15)                      # far shore
     g.coins((76, 11), (78, 11))
     g.put("X", 80, 11)
+    g.flyer(75, 9, 81, 9)                        # patrolling over the far shore
     return g.spec("Lava_lake")
 
 
@@ -685,6 +707,7 @@ def hot_tunnels():
     g.coins((40, 11), (46, 11))
     g.lava(58, 12, 59, 15)
     g.put("X", 61, 11)
+    g.flyer(27, 7, 33, 7)                        # guarding the high coin
     return g.spec("Hot_tunnels")
 
 
@@ -702,6 +725,7 @@ def basalt_columns():
     g.coins((6, 10), (11, 8), (17, 8), (22, 8), (29, 5), (34, 6), (40, 6), (45, 7), (50, 7), (56, 7))
     g.solid(58, 11, 62, 19)
     g.put("X", 61, 10)
+    g.flyer(34, 9, 34, 3)                        # between two columns
     return g.spec("Basalt_columns")
 
 
@@ -732,6 +756,7 @@ def magma_shaft():
     g.solid(13, 4, 26, 4)
     g.coins((16, 3), (20, 3))
     g.put("X", 24, 3)
+    g.replace("E", "S", 21, 27)
     return g.spec("Magma_shaft")
 
 
@@ -757,6 +782,7 @@ def cinder_descent():
     g.spikes(27, 27, 28)
     g.coins((15, 26), (27, 25))
     g.put("X", 36, 28)
+    g.replace("E", "S", 24, 16)
     return g.spec("Cinder_descent")
 
 
@@ -822,6 +848,8 @@ def fire_maze():
     g.solid(47, 21, 47, 21)
     g.coins((13, 18), (27, 18), (28, 18), (43, 19), (47, 19))
     g.put("X", 60, 20)
+    g.replace("E", "S", 20, 13)
+    g.flyer(41, 18, 49, 18)                      # over the stepping stones
     return g.spec("Fire_maze")
 
 
@@ -848,6 +876,7 @@ def twin_furnaces():
     g.solid(40, 27, 46, 27)
     g.coins((41, 12), (51, 19), (42, 25), (48, 32))
     g.put("X", 52, 33)
+    g.flyer(44, 18, 51, 18)                      # between the ledges on the way down
     return g.spec("Twin_furnaces")
 
 
@@ -890,6 +919,8 @@ def heart_of_the_volcano():
     g.put("E", 115, 3)
     g.coins((111, 3), (119, 3))
     g.put("X", 124, 3)
+    g.replace("E", "S", 15, 27)
+    g.flyer(99, 12, 99, 6)                       # in the last climb
     return g.spec("Heart_of_the_volcano")
 
 
@@ -912,8 +943,11 @@ ENT = {
     "Checkpoint": dict(uid=6, w=8, h=16, color="#66E68C", pivot=(0.5, 1), max=0),
     "Coin": dict(uid=7, w=8, h=8, color="#FFCC33", pivot=(0.5, 0.5), max=0),
     "MovingPlatform": dict(uid=8, w=48, h=8, color="#9E7352", pivot=(0, 0), max=0, resizable=True),
+    "Spiky": dict(uid=10, w=14, h=12, color="#8F66D1", pivot=(0.5, 1), max=0),
+    "Flyer": dict(uid=11, w=14, h=10, color="#F578B8", pivot=(0.5, 0.5), max=0),
 }
-FIELD_END_UID = 9
+# Each entity's "end" Point field needs its own uid.
+FIELD_END_UID = {"MovingPlatform": 9, "Flyer": 12}
 LEVEL_UID_BASE = 20
 NEXT_UID = LEVEL_UID_BASE + len(LEVELS) + 1
 
@@ -933,11 +967,15 @@ def layer_def(identifier, typ, uid, ui_color, int_values):
     }
 
 
-def end_field_def():
+def end_field_def(identifier):
     # Mirrors the "patrol" Point field of the official sample, as a single Point.
+    doc = {
+        "MovingPlatform": "Grid cell the platform's top-left corner travels to.",
+        "Flyer": "Grid cell whose center the flyer flies to.",
+    }[identifier]
     return {
-        "identifier": "end", "doc": "Grid cell the platform's top-left corner travels to.",
-        "__type": "Point", "uid": FIELD_END_UID, "type": "F_Point", "isArray": False,
+        "identifier": "end", "doc": doc,
+        "__type": "Point", "uid": FIELD_END_UID[identifier], "type": "F_Point", "isArray": False,
         "canBeNull": True, "arrayMinLength": None, "arrayMaxLength": None,
         "editorDisplayMode": "PointPath", "editorDisplayScale": 1, "editorDisplayPos": "Above",
         "editorLinkStyle": "ArrowsLine", "editorDisplayColor": None, "editorAlwaysShow": False,
@@ -964,7 +1002,7 @@ def entity_def(identifier, d):
         "nineSliceBorders": [], "maxCount": d["max"],
         "limitScope": "PerLevel", "limitBehavior": "MoveLastOne" if d["max"] == 1 else "PreventAdding",
         "pivotX": d["pivot"][0], "pivotY": d["pivot"][1],
-        "fieldDefs": [end_field_def()] if identifier == "MovingPlatform" else [],
+        "fieldDefs": [end_field_def(identifier)] if identifier in FIELD_END_UID else [],
     }
 
 
@@ -976,7 +1014,7 @@ def entity_instance(identifier, cx, cy, world_x, world_y, width=None, fields=())
     # Where the pivot lands for an object placed in cell (cx, cy):
     if identifier == "MovingPlatform":
         px = [cx * G, cy * G]
-    elif identifier == "Coin":
+    elif identifier in ("Coin", "Flyer"):
         px = [cx * G + G // 2, cy * G + G // 2]
     else:
         px = [cx * G + G // 2, (cy + 1) * G]
@@ -988,10 +1026,10 @@ def entity_instance(identifier, cx, cy, world_x, world_y, width=None, fields=())
     }
 
 
-def point_field(cx, cy):
+def point_field(identifier, cx, cy):
     return {
         "__identifier": "end", "__type": "Point", "__value": {"cx": cx, "cy": cy},
-        "__tile": None, "defUid": FIELD_END_UID,
+        "__tile": None, "defUid": FIELD_END_UID[identifier],
         "realEditorValues": [{"id": "V_String", "params": [f"{cx},{cy}"]}],
     }
 
@@ -1025,13 +1063,15 @@ def build_level(index, spec, world_x):
         csv_row = []
         for cx, ch in enumerate(row):
             csv_row.append({"#": 1, "^": 2, "~": 3}.get(ch, 0))
-            name = {"P": "PlayerStart", "E": "Enemy", "X": "Exit", "C": "Checkpoint", "o": "Coin"}.get(ch)
+            name = {"P": "PlayerStart", "E": "Enemy", "S": "Spiky", "X": "Exit", "C": "Checkpoint", "o": "Coin"}.get(ch)
             if name:
                 ents.append(entity_instance(name, cx, cy, world_x, 0))
         csv_rows.append(csv_row)
     for (cx, cy, tiles, ex, ey) in spec["platforms"]:
-        fields = [point_field(ex, ey)]
+        fields = [point_field("MovingPlatform", ex, ey)]
         ents.append(entity_instance("MovingPlatform", cx, cy, world_x, 0, width=tiles * G, fields=fields))
+    for (cx, cy, ex, ey) in spec.get("flyers", []):
+        ents.append(entity_instance("Flyer", cx, cy, world_x, 0, fields=[point_field("Flyer", ex, ey)]))
     level_uid = LEVEL_UID_BASE + index
     csv_placeholder = f"__CSV_{index}__"
     level = {

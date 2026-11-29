@@ -6,21 +6,25 @@
 //! - an IntGrid layer named `Collision`: value 1 = solid, 2 = spikes, 3 = lava,
 //!   0 = empty (any other value counts as solid)
 //! - one `PlayerStart` and one `Exit` entity, on any layer
-//! - optionally `Enemy`, `Coin`, `Checkpoint` and `MovingPlatform` entities. A
-//!   MovingPlatform has a Point field named `end`: the grid cell its top-left corner
-//!   travels to. Without one it stays put.
+//! - optionally `Enemy`, `Spiky`, `Flyer`, `Coin`, `Checkpoint` and `MovingPlatform`
+//!   entities. A MovingPlatform has a Point field named `end`: the grid cell its
+//!   top-left corner travels to. A Flyer has one too: the cell whose center it flies
+//!   to. Without an `end`, they stay put (a flyer hovers).
 //! - the grid size to match `TILE_SIZE`
 
 use macroquad::math::{vec2, Vec2};
 use serde::Deserialize;
 
 use crate::collision::{Tile, Tilemap};
+use crate::enemy::FlyerDef;
 use crate::platform::PlatformDef;
 use crate::tuning::*;
 
 pub const COLLISION_LAYER: &str = "Collision";
 pub const PLAYER_START: &str = "PlayerStart";
 pub const ENEMY: &str = "Enemy";
+pub const SPIKY: &str = "Spiky";
+pub const FLYER: &str = "Flyer";
 pub const EXIT: &str = "Exit";
 pub const CHECKPOINT: &str = "Checkpoint";
 pub const COIN: &str = "Coin";
@@ -38,6 +42,8 @@ pub struct Level {
     /// Bottom-center ("feet") positions.
     pub player_spawn: Vec2,
     pub enemy_spawns: Vec<Vec2>,
+    pub spiky_spawns: Vec<Vec2>,
+    pub flyers: Vec<FlyerDef>,
     pub exit: Vec2,
     pub checkpoints: Vec<Vec2>,
     /// Center of each coin.
@@ -195,6 +201,15 @@ fn parse_level(level: &LdtkLevel) -> Result<Level, String> {
         player_spawn: one(PLAYER_START)?.feet(),
         exit: one(EXIT)?.feet(),
         enemy_spawns: all(ENEMY).map(|e| e.feet()).collect(),
+        spiky_spawns: all(SPIKY).map(|e| e.feet()).collect(),
+        flyers: all(FLYER)
+            .map(|e| {
+                let start = e.center();
+                let half_cell = vec2(collision.grid_size, collision.grid_size) / 2.0;
+                let end = e.point_field(PLATFORM_END_FIELD, collision.grid_size).map_or(start, |cell| cell + half_cell);
+                FlyerDef { start, end }
+            })
+            .collect(),
         checkpoints: all(CHECKPOINT).map(|e| e.feet()).collect(),
         coins: all(COIN).map(|e| e.center()).collect(),
         platforms,
@@ -229,6 +244,7 @@ mod tests {
         for level in world() {
             let standing = std::iter::once(level.player_spawn)
                 .chain(level.enemy_spawns.iter().copied())
+                .chain(level.spiky_spawns.iter().copied())
                 .chain(level.checkpoints.iter().copied())
                 .chain(std::iter::once(level.exit));
             for feet in standing {
@@ -330,6 +346,20 @@ mod tests {
         assert_eq!(level.platforms[0].start, vec2(32.0, 16.0));
         assert_eq!(level.platforms[0].end, vec2(80.0, 16.0));
         assert_eq!(level.platforms[0].size, vec2(48.0, 8.0));
+    }
+
+    #[test]
+    fn reads_spikies_and_flyers() {
+        let flyer_end = r#"{ "__identifier": "end", "__value": { "cx": 6, "cy": 2 } }"#;
+        let entities = format!(
+            "{},{},{}",
+            player_and_exit(),
+            entity(SPIKY, [40.0, 32.0], [0.5, 1.0], [14.0, 12.0], ""),
+            entity(FLYER, [24.0, 40.0], [0.5, 0.5], [14.0, 10.0], flyer_end)
+        );
+        let level = single_level(&entities, "0,0,0,0").unwrap();
+        assert_eq!(level.spiky_spawns, vec![vec2(40.0, 32.0)]);
+        assert_eq!(level.flyers, vec![FlyerDef { start: vec2(24.0, 40.0), end: vec2(6.5 * 16.0, 2.5 * 16.0) }]);
     }
 
     #[test]

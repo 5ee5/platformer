@@ -98,7 +98,7 @@ fn draw_world(game: &Game, target: &RenderTarget, alpha: f32, show_debug: bool) 
         render::draw_platform(platform, alpha, fraction);
     }
     for enemy in &game.enemies {
-        render::draw_enemy(enemy, alpha, fraction);
+        render::draw_enemy(enemy, alpha, fraction, tick);
     }
     // Hidden while dying (it burst into pieces), after winning, and on the start screen.
     if matches!(game.phase, Phase::Playing | Phase::LevelComplete { .. }) {
