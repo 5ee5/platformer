@@ -6,6 +6,7 @@
 use macroquad::prelude::*;
 
 use crate::game::{Game, Phase};
+use crate::theme::Scene;
 use crate::tuning::*;
 
 /// Text with a dark outline so it reads on any background.
@@ -41,7 +42,8 @@ pub fn draw_hud(game: &Game, area_top_left: Vec2, scale: f32) {
             let right = if selected + 1 < game.levels.len() { "   >" } else { "    " };
             let pick = format!("{left}Level {} / {}{right}", selected + 1, game.levels.len());
             centered_text(&pick, center_x, y(0.52), small * 1.2, WHITE);
-            centered_text(&game.level().name, center_x, y(0.52) + big * 1.1, big, COLOR_MOSS_LIGHT);
+            let accent = Scene::for_level(selected).palette().top_light;
+            centered_text(&game.level().name, center_x, y(0.52) + big * 1.1, big, accent);
 
             // Blink the prompt: on for a second, off for a third of one.
             if game.fx.tick % 80 < 60 {

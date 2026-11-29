@@ -119,7 +119,7 @@ pub fn draw_text_panel(game: &Game, input: &Input) {
         ),
         format!("camera     {:7.1} {:7.1}", game.camera.center.x, game.camera.center.y),
         format!("enemies    {}", game.enemies.len()),
-        format!("level      {} / {}", game.level_index + 1, game.levels.len()),
+        format!("level      {} / {}  ({:?})", game.level_index + 1, game.levels.len(), crate::theme::Scene::for_level(game.level_index)),
         format!("riding     {:?}", player.riding),
         format!("checkpoint {:?}", game.active_checkpoint),
         format!("restarts   {}", game.restarts),
