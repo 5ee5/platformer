@@ -100,13 +100,22 @@ impl Player {
         let (new_pos, mut contacts) = move_and_collide(map, self.pos, self.size(), self.vel * dt);
         self.pos = new_pos;
 
-        // Land on a platform if we fell onto its top this tick (and not onto a tile).
+        // Land on a platform if our feet crossed its top this tick. This is checked even
+        // when we're also standing on a tile: a platform level with the ground, or rising
+        // past our feet, takes over. Otherwise someone standing at the edge of a ledge
+        // with one foot on an elevator would be left behind as it rose through them.
         self.riding = None;
-        if !contacts.bottom && self.vel.y >= 0.0 {
+        if self.vel.y >= 0.0 {
             if let Some((i, top)) = landing_platform(platforms, feet_before, self.pos, self.size()) {
-                self.pos.y = top - PLAYER_H;
-                contacts.bottom = true;
-                self.riding = Some(i);
+                let on_top = vec2(self.pos.x, top - PLAYER_H);
+                // Never stand on a platform if that would put us inside a tile: e.g. a
+                // rising platform that has carried us into a ledge's underside goes on
+                // without us.
+                if !map.overlaps_solid(on_top, self.size()) {
+                    self.pos = on_top;
+                    contacts.bottom = true;
+                    self.riding = Some(i);
+                }
             }
         }
         self.contacts = contacts;
@@ -390,6 +399,44 @@ mod tests {
             back_on |= p.riding == Some(0);
         }
         assert!(back_on, "should land back on the elevator");
+    }
+
+    #[test]
+    fn a_rising_platform_picks_you_up_even_from_the_edge_of_solid_ground() {
+        // Floor on the left half; an elevator level with it on the right, about to rise.
+        let mut rows = vec![".".repeat(20); 9];
+        rows.push(format!("{}{}", "#".repeat(10), ".".repeat(10)));
+        let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+        let map = Tilemap::from_ascii(&rows);
+        let floor_top = 9.0 * TILE_SIZE;
+        let mut platforms = [platform(vec2(160.0, floor_top), vec2(160.0, floor_top - 64.0))];
+        // Standing mostly on the floor, a few pixels over the elevator.
+        let mut p = Player::new(vec2(160.0 - PLAYER_W + 4.0, floor_top - PLAYER_H));
+        p.update(&NONE, &map, &platforms, DT);
+        for _ in 0..60 {
+            platforms[0].update(DT);
+            p.update(&NONE, &map, &platforms, DT);
+        }
+        assert!(p.pos.y + PLAYER_H < floor_top - 30.0, "carried up, not left behind on the floor");
+        assert_eq!(p.riding, Some(0));
+    }
+
+    #[test]
+    fn a_rising_platform_cannot_carry_you_into_a_ledge() {
+        // An elevator rising flush beside a ledge, with the rider overhanging toward it.
+        let mut rows = vec![".".repeat(20); 12];
+        rows[4] = format!("{}{}", ".".repeat(13), "#".repeat(7));
+        let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+        let map = Tilemap::from_ascii(&rows);
+        let mut platforms = [platform(vec2(160.0, 160.0), vec2(160.0, 64.0))];
+        let mut p = Player::new(vec2(160.0 + 48.0 - 4.0, 160.0 - PLAYER_H)); // 4 px on the platform
+        p.update(&NONE, &map, &platforms, DT);
+        for _ in 0..200 {
+            platforms[0].update(DT);
+            p.update(&NONE, &map, &platforms, DT);
+            assert!(!map.overlaps_solid(p.pos, p.size()), "pulled into the ledge at {}", p.pos);
+        }
+        assert_eq!(p.riding, None, "left behind under the ledge");
     }
 
     #[test]

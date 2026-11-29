@@ -325,9 +325,23 @@ fn lava_song() -> Song {
     }
 }
 
-/// The looping tune for each scene, in scene order: dusk ruins, beach, lava caves.
-pub fn music() -> [Vec<f32>; 3] {
-    [compose(&dusk_song()), compose(&beach_song()), compose(&lava_song())]
+/// Airy and floating, with a lift from the raised fourth (lydian): high above the clouds.
+fn sky_song() -> Song {
+    Song {
+        bpm: 100.0,
+        tracks: vec![
+            (Wave::Triangle, 0.32, "D5 _ F#5 _ A5 _ G#5 _ | A5 _ _ _ E5 _ - - | F#5 _ E5 _ D5 _ C#5 _ | B4 _ _ _ - - - - | D5 _ F#5 _ A5 _ B5 _ | C#6 _ B5 _ A5 _ G#5 _ | A5 _ F#5 _ E5 _ C#5 _ | D5 _ _ _ _ _ - -"),
+            (Wave::Square(0.125), 0.1, "D4 A4 D5 A4 D4 A4 D5 A4 | A3 E4 A4 E4 A3 E4 A4 E4 | B3 F#4 B4 F#4 B3 F#4 B4 F#4 | G3 D4 G4 D4 G3 D4 G4 - | D4 A4 D5 A4 D4 A4 D5 A4 | E4 B4 E5 B4 E4 B4 E5 B4 | A3 E4 A4 E4 A3 E4 A4 E4 | D4 A4 D5 A4 D4 A4 D5 -"),
+            (Wave::Triangle, 0.35, "D3 _ _ _ D3 _ _ _ | A2 _ _ _ A2 _ _ _ | B2 _ _ _ B2 _ _ _ | G2 _ _ _ G2 _ _ _ | D3 _ _ _ D3 _ _ _ | E3 _ _ _ E3 _ _ _ | A2 _ _ _ A2 _ _ _ | D3 _ _ _ D3 _ - -"),
+            (Wave::Noise, 0.07, "- - h - - - h - | - - h - - - h - | - - h - - - h - | - - h - - - h - | - - h - - - h - | - - h - - - h - | - - h - - - h - | - - h - - - h -"),
+        ],
+    }
+}
+
+/// The looping tune for each scene, in scene order: dusk ruins, beach, lava caves, sky
+/// city.
+pub fn music() -> [Vec<f32>; 4] {
+    [compose(&dusk_song()), compose(&beach_song()), compose(&lava_song()), compose(&sky_song())]
 }
 
 #[cfg(test)]
@@ -401,7 +415,7 @@ mod tests {
 
     #[test]
     fn tracks_in_a_song_have_equal_length() {
-        for song in [dusk_song(), beach_song(), lava_song()] {
+        for song in [dusk_song(), beach_song(), lava_song(), sky_song()] {
             let lengths: Vec<usize> = song.tracks.iter().map(|(_, _, n)| n.split_whitespace().filter(|t| *t != "|").count()).collect();
             assert!(lengths.iter().all(|&l| l == lengths[0]), "track lengths differ: {lengths:?}");
             assert_eq!(lengths[0] % 8, 0, "whole bars of eighths");

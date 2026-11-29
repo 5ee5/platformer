@@ -20,9 +20,11 @@ pub enum Scene {
     Beach,
     /// Deep underground: a lava sea glowing below, stalactites, rock spires, embers.
     LavaCaves,
+    /// Marble towers floating above the clouds at sunset.
+    SkyCity,
 }
 
-const SCENES: [Scene; 3] = [Scene::DuskRuins, Scene::Beach, Scene::LavaCaves];
+const SCENES: [Scene; 4] = [Scene::DuskRuins, Scene::Beach, Scene::LavaCaves, Scene::SkyCity];
 
 impl Scene {
     pub fn for_level(level_index: usize) -> Scene {
@@ -34,6 +36,7 @@ impl Scene {
             Scene::DuskRuins => &DUSK_RUINS,
             Scene::Beach => &BEACH,
             Scene::LavaCaves => &LAVA_CAVES,
+            Scene::SkyCity => &SKY_CITY,
         }
     }
 }
@@ -122,6 +125,30 @@ pub const LAVA_CAVES: Palette = Palette {
     top_light: Color::new(1.0, 0.60, 0.22, 1.0),
 };
 
+/// White marble with gold trim, against a violet-to-gold sunset. The background is kept
+/// soft and hazy so the bright marble you stand on stands out.
+pub const SKY_CITY: Palette = Palette {
+    sky_top: Color::new(0.20, 0.18, 0.45, 1.0),
+    sky_mid: Color::new(0.78, 0.45, 0.60, 1.0),
+    sky_horizon: Color::new(1.0, 0.74, 0.45, 1.0),
+    sky_light: Color::new(1.0, 0.90, 0.60, 1.0),
+    far: Color::new(0.62, 0.45, 0.65, 1.0),
+    mid: Color::new(0.42, 0.30, 0.52, 1.0),
+    near: Color::new(1.0, 0.90, 0.88, 1.0),
+    tile: Color::new(0.88, 0.86, 0.92, 1.0),
+    tile_deep: Color::new(0.72, 0.70, 0.80, 1.0),
+    tile_speck: Color::new(0.80, 0.78, 0.86, 1.0),
+    tile_light_edge: Color::new(0.98, 0.97, 1.0, 1.0),
+    tile_shadow: Color::new(0.50, 0.46, 0.62, 1.0),
+    top: Color::new(0.92, 0.70, 0.28, 1.0),
+    top_light: Color::new(1.0, 0.90, 0.52, 1.0),
+};
+
+/// Sky city only: clouds lit warm by the sunset, and the city's lit windows.
+pub const SKY_CLOUD: Color = Color::new(1.0, 0.92, 0.90, 1.0);
+pub const SKY_CLOUD_SHADE: Color = Color::new(0.92, 0.72, 0.78, 1.0);
+pub const SKY_WINDOW: Color = Color::new(1.0, 0.86, 0.50, 1.0);
+
 /// Beach only: the sea (near the horizon, and close up), wave glints, and clouds.
 pub const BEACH_SEA_FAR: Color = Color::new(0.55, 0.80, 0.88, 1.0);
 pub const BEACH_SEA_NEAR: Color = Color::new(0.20, 0.55, 0.75, 1.0);
@@ -141,7 +168,9 @@ mod tests {
         assert_eq!(Scene::for_level(19), Scene::Beach);
         assert_eq!(Scene::for_level(20), Scene::LavaCaves);
         assert_eq!(Scene::for_level(29), Scene::LavaCaves);
-        assert_eq!(Scene::for_level(30), Scene::DuskRuins, "cycles after the last scene");
+        assert_eq!(Scene::for_level(30), Scene::SkyCity);
+        assert_eq!(Scene::for_level(39), Scene::SkyCity);
+        assert_eq!(Scene::for_level(40), Scene::DuskRuins, "cycles after the last scene");
     }
 
     #[test]
@@ -157,7 +186,7 @@ mod tests {
             }
         }
         use crate::tuning::{COLOR_LAVA, COLOR_LAVA_BRIGHT, COLOR_LAVA_DEEP, COLOR_LAVA_GLOW};
-        let extras = [DUSK_STAR, BEACH_SEA_FAR, BEACH_SEA_NEAR, BEACH_WAVE, BEACH_CLOUD, BEACH_CLOUD_SHADE];
+        let extras = [DUSK_STAR, BEACH_SEA_FAR, BEACH_SEA_NEAR, BEACH_WAVE, BEACH_CLOUD, BEACH_CLOUD_SHADE, SKY_CLOUD, SKY_CLOUD_SHADE, SKY_WINDOW];
         for c in extras.into_iter().chain([COLOR_LAVA, COLOR_LAVA_BRIGHT, COLOR_LAVA_DEEP, COLOR_LAVA_GLOW]) {
             assert_eq!(c.a, 1.0);
         }
