@@ -13,12 +13,14 @@ mod player;
 #[cfg(test)]
 mod reachability;
 mod render;
+mod theme;
 mod tuning;
 
 use macroquad::prelude::*;
 
 use game::{Game, Phase, VIEW_SIZE};
 use input::Input;
+use theme::Scene;
 use tuning::*;
 
 /// All levels, loaded at runtime (relative to the directory you run from), so you can
@@ -76,8 +78,9 @@ fn draw_world(game: &Game, target: &RenderTarget, alpha: f32, show_debug: bool) 
 
     let level = game.level();
     let tick = game.fx.tick;
-    background::draw_background(view_top_left, level.map.pixel_size(), tick);
-    render::draw_level(&level.map, view_top_left);
+    let scene = Scene::for_level(game.level_index);
+    background::draw_background(scene, view_top_left, level.map.pixel_size(), tick);
+    render::draw_level(&level.map, view_top_left, scene.palette());
     render::draw_exit(level.exit, tick);
     for (i, &flag) in level.checkpoints.iter().enumerate() {
         render::draw_checkpoint(flag, game.active_checkpoint == Some(i), tick);
@@ -109,7 +112,7 @@ fn draw_world(game: &Game, target: &RenderTarget, alpha: f32, show_debug: bool) 
 async fn show_fatal_error(message: &str) -> ! {
     eprintln!("error: {message}");
     loop {
-        clear_background(COLOR_SKY_TOP);
+        clear_background(theme::DUSK_RUINS.sky_top);
         draw_text("Couldn't load the level:", 20.0, 40.0, 28.0, WHITE);
         draw_text(message, 20.0, 76.0, 20.0, COLOR_DEBUG_CONTACT);
         draw_text("Run from the project root, e.g. `cargo run --release`.", 20.0, 110.0, 20.0, GRAY);

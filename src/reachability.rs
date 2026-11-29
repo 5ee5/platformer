@@ -9,12 +9,18 @@
 //! It's an approximation, so a pass means "beatable in principle", not "fun":
 //! - Enemies are ignored (they can be stomped or jumped over).
 //! - Moving platforms are tested as a handful of frozen snapshots along their path, all
-//!   present at once. That assumes you can wait for a platform to be where you need it.
-//!   Standing on any snapshot lets you ride to every other snapshot of that platform.
+//!   present at once. Standing on any snapshot lets you ride to every other snapshot of
+//!   that platform. Waiting for a platform to come to you is only possible on solid
+//!   ground, so a move that starts on a platform must not land on a platform: going
+//!   straight from one platform to another would depend on their timing, which the
+//!   frozen snapshots can't see. (All platforms move at the same speed and start
+//!   together, so two of them can stay out of reach of each other forever.)
 
 use std::collections::{HashSet, VecDeque};
 
 use macroquad::math::Vec2;
+#[cfg(test)]
+use macroquad::math::vec2;
 
 use crate::collision::boxes_overlap;
 use crate::game::{COIN_BOX, EXIT_SIZE};
@@ -149,10 +155,14 @@ pub fn check(level: &Level) -> Report {
             }
         }
 
+        let on_platform = matches!(spot, Spot::Platform { .. });
         for m in &moves {
             let Some(outcome) = simulate(level, &snapshots, pos, *m, exit_box) else {
                 continue; // died or never landed
             };
+            if on_platform && outcome.player.riding.is_some() {
+                continue; // platform to platform: depends on timing, see the top of this file
+            }
             for (i, taken) in outcome.coins.iter().enumerate() {
                 coin_taken[i] |= *taken;
             }
@@ -277,17 +287,36 @@ mod tests {
     }
 
     #[test]
+    fn platform_to_platform_jumps_do_not_count() {
+        use crate::platform::PlatformDef;
+        // Spikes everywhere between the two ledges; two ferries meet in the middle.
+        let mut level = level_from_ascii(&["#....................#", "#P..................X#", "##^^^^^^^^^^^^^^^^^^##"]);
+        let ferry = |from: f32, to: f32| PlatformDef { start: vec2(from, 32.0), end: vec2(to, 32.0), size: vec2(48.0, 8.0) };
+        level.platforms.push(ferry(32.0, 112.0));
+        level.platforms.push(ferry(176.0, 256.0));
+        assert!(!check(&level).exit_reached, "needs a jump straight from one ferry to the other");
+        // With a pillar to wait on in between, it's fine.
+        level.map.set(10, 2, crate::collision::Tile::Solid);
+        level.map.set(11, 2, crate::collision::Tile::Solid);
+        assert!(check(&level).exit_reached);
+    }
+
+    #[test]
     fn every_shipped_level_is_beatable_with_every_coin() {
+        // Check every level before failing, so one run shows all the problems.
+        let mut problems = String::new();
         for level in parse_ldtk(WORLD_JSON).unwrap() {
             let report = check(&level);
-            let map = report.map(&level);
-            assert!(report.exit_reached, "{}: exit not reachable.\n{map}", level.name);
-            assert!(
-                report.unreachable_coins.is_empty(),
-                "{}: unreachable coins (marked ?) at {:?}\n{map}",
-                level.name,
-                report.unreachable_coins
-            );
+            if !report.exit_reached || !report.unreachable_coins.is_empty() {
+                problems += &format!(
+                    "\n{}: exit reachable: {}, unreachable coins (marked ?): {:?}\n{}",
+                    level.name,
+                    report.exit_reached,
+                    report.unreachable_coins,
+                    report.map(&level)
+                );
+            }
         }
+        assert!(problems.is_empty(), "{problems}");
     }
 }

@@ -1,13 +1,17 @@
-//! Parallax background: a gradient sky with stars and a moon, then three layers of
-//! silhouettes that scroll slower than the level the farther away they are.
+//! Parallax backgrounds: a gradient sky, then layers of scenery that scroll slower than
+//! the level the farther away they are. Each scene (theme.rs) has its own scenery:
+//! - Dusk ruins: stars, a moon, far hills, broken pillars, near hills.
+//! - Beach: a sun, drifting clouds, the sea with distant islands, palm trees, dunes.
 //!
 //! Everything is generated from deterministic noise, so the scenery is identical every
-//! run and needs no image files.
+//! run and needs no image files. Every color drawn is opaque; where something should
+//! look faint it's blended toward the sky by hand (see the note at the top of render.rs).
 
 use macroquad::color::Color;
 use macroquad::math::{vec2, Vec2};
 use macroquad::shapes::{draw_circle, draw_rectangle};
 
+use crate::theme::*;
 use crate::tuning::*;
 
 /// Pseudo-random value in [0, 1) for integer `i`. Same inputs always give the same output.
@@ -38,12 +42,12 @@ fn smooth_noise(x: f32, seed: u32) -> f32 {
 }
 
 /// Sky color at a given screen row (0 = top): top -> mid -> horizon.
-fn sky_color(row: f32) -> Color {
-    let t = row / VIEW_HEIGHT;
+fn sky_color(palette: &Palette, row: f32) -> Color {
+    let t = (row / VIEW_HEIGHT).clamp(0.0, 1.0);
     if t < 0.5 {
-        lerp_color(COLOR_SKY_TOP, COLOR_SKY_MID, t / 0.5)
+        lerp_color(palette.sky_top, palette.sky_mid, t / 0.5)
     } else {
-        lerp_color(COLOR_SKY_MID, COLOR_SKY_HORIZON, (t - 0.5) / 0.5)
+        lerp_color(palette.sky_mid, palette.sky_horizon, (t - 0.5) / 0.5)
     }
 }
 
@@ -64,52 +68,91 @@ fn layer_offset(view_top_left: Vec2, level_size: Vec2, factor: f32) -> (f32, f32
 
 /// Draw the background. Call with the world camera active; `view_top_left` is the world
 /// position of the screen's top-left corner.
-pub fn draw_background(view_top_left: Vec2, level_size: Vec2, tick: u64) {
+pub fn draw_background(scene: Scene, view_top_left: Vec2, level_size: Vec2, tick: u64) {
     let tl = view_top_left;
+    let palette = scene.palette();
 
     // Sky: one 1-px band per row.
     for row in 0..VIEW_HEIGHT as i32 {
-        draw_rectangle(tl.x, tl.y + row as f32, VIEW_WIDTH, 1.0, sky_color(row as f32));
+        draw_rectangle(tl.x, tl.y + row as f32, VIEW_WIDTH, 1.0, sky_color(palette, row as f32));
     }
 
-    // Stars in the upper sky, drifting very slightly. Each one is dimmed every so often
-    // so they twinkle out of step with each other.
+    match scene {
+        Scene::DuskRuins => {
+            draw_stars(tl, level_size, tick, palette);
+            draw_sky_light(tl, palette, vec2(0.78, 0.2), 10.0, true);
+            draw_hills(tl, level_size, Hills { factor: 0.15, base_y: 100.0, height: 30.0, wavelength: 70.0, seed: 11 }, VIEW_HEIGHT, palette.far);
+            draw_pillars(tl, level_size, 0.35, palette.mid);
+            draw_hills(tl, level_size, Hills { factor: 0.6, base_y: 145.0, height: 22.0, wavelength: 45.0, seed: 12 }, VIEW_HEIGHT, palette.near);
+        }
+        Scene::Beach => {
+            draw_sky_light(tl, palette, vec2(0.22, 0.2), 11.0, false);
+            draw_clouds(tl, level_size, tick);
+            let horizon = draw_sea(tl, level_size, tick);
+            draw_islands(tl, level_size, horizon, palette.far);
+            draw_palms(tl, level_size, 0.35, palette.mid);
+            draw_hills(tl, level_size, Hills { factor: 0.6, base_y: 160.0, height: 14.0, wavelength: 60.0, seed: 31 }, VIEW_HEIGHT, palette.near);
+        }
+    }
+}
+
+// --- Shared pieces --------------------------------------------------------------------
+
+/// The moon or the sun, fixed on screen: it's so far away that it doesn't parallax.
+/// `at` is a fraction of the screen size. Two rings of glow are blended toward the sky.
+fn draw_sky_light(tl: Vec2, palette: &Palette, at: Vec2, radius: f32, crater: bool) {
+    let c = tl + at * vec2(VIEW_WIDTH, VIEW_HEIGHT);
+    let sky = sky_color(palette, c.y - tl.y);
+    draw_circle(c.x, c.y, radius + 6.0, lerp_color(sky, palette.sky_light, 0.12));
+    draw_circle(c.x, c.y, radius + 3.0, lerp_color(sky, palette.sky_light, 0.3));
+    draw_circle(c.x, c.y, radius, palette.sky_light);
+    if crater {
+        draw_circle(c.x + 3.0, c.y - 2.0, 2.0, lerp_color(palette.sky_light, palette.sky_mid, 0.25));
+    }
+}
+
+/// A row of rolling hills: `base_y` is where hill bottoms sit on screen (px from the
+/// top) when the camera is at the bottom of the level, `height` how tall they get,
+/// `wavelength` roughly how wide each hill is.
+struct Hills {
+    factor: f32,
+    base_y: f32,
+    height: f32,
+    wavelength: f32,
+    seed: u32,
+}
+
+impl Hills {
+    /// Height of the hills (0..1) at a horizontal position in the layer.
+    fn noise(&self, x: f32) -> f32 {
+        // Two octaves: big hills with smaller bumps on top.
+        0.75 * smooth_noise(x / self.wavelength, self.seed) + 0.25 * smooth_noise(x / (self.wavelength * 0.3), self.seed + 7)
+    }
+}
+
+/// Draw hills from their outline down to `bottom` (screen px from the top).
+fn draw_hills(tl: Vec2, level_size: Vec2, hills: Hills, bottom: f32, color: Color) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, hills.factor);
+    const COLUMN: f32 = 2.0; // narrow columns so the outline looks smooth
+    for col in 0..=(VIEW_WIDTH / COLUMN) as i32 {
+        let screen_x = col as f32 * COLUMN;
+        let top = (hills.base_y - hills.noise(screen_x + scroll) * hills.height + offset_y).round();
+        draw_rectangle(tl.x + screen_x, tl.y + top, COLUMN, bottom - top + 1.0, color);
+    }
+}
+
+// --- Dusk ruins -----------------------------------------------------------------------
+
+/// Stars in the upper sky, drifting very slightly. Each one is dimmed every so often so
+/// they twinkle out of step with each other.
+fn draw_stars(tl: Vec2, level_size: Vec2, tick: u64, palette: &Palette) {
     let (star_scroll, _) = layer_offset(tl, level_size, 0.03);
     for i in 0..70 {
         let x = (hash(i, 1) * VIEW_WIDTH * 2.0 - star_scroll).rem_euclid(VIEW_WIDTH).floor();
         let y = (hash(i, 2) * hash(i, 3) * VIEW_HEIGHT * 0.65).floor(); // denser near the top
         let twinkle = (tick / 6 + (hash(i, 4) * 50.0) as u64) % 50 < 3;
         let brightness = if twinkle { 0.25 } else { 0.4 + 0.6 * hash(i, 5) };
-        // Dim stars are blended toward the sky by hand rather than drawn translucent
-        // (see the note at the top of render.rs).
-        draw_rectangle(tl.x + x, tl.y + y, 1.0, 1.0, lerp_color(sky_color(y), COLOR_STAR, brightness));
-    }
-
-    // The moon is fixed on screen: it's so far away that it doesn't parallax at all.
-    let moon = tl + vec2(VIEW_WIDTH * 0.78, VIEW_HEIGHT * 0.2);
-    let glow = lerp_color(sky_color(moon.y - tl.y), COLOR_MOON, 0.15);
-    draw_circle(moon.x, moon.y, 13.0, glow);
-    draw_circle(moon.x, moon.y, 10.0, COLOR_MOON);
-    draw_circle(moon.x + 3.0, moon.y - 2.0, 2.0, lerp_color(COLOR_MOON, COLOR_SKY_MID, 0.25)); // crater
-
-    draw_hills(tl, level_size, 0.15, 100.0, 30.0, 70.0, 11, COLOR_HILLS_FAR);
-    draw_pillars(tl, level_size, 0.35, COLOR_PILLARS_MID);
-    draw_hills(tl, level_size, 0.6, 145.0, 22.0, 45.0, 12, COLOR_HILLS_NEAR);
-}
-
-/// Rolling hills: `base_y` is where the hill bottoms sit on screen (px from the top),
-/// `height` how tall they get, `wavelength` roughly how wide each hill is.
-#[allow(clippy::too_many_arguments)]
-fn draw_hills(tl: Vec2, level_size: Vec2, factor: f32, base_y: f32, height: f32, wavelength: f32, seed: u32, color: Color) {
-    let (scroll, offset_y) = layer_offset(tl, level_size, factor);
-    const COLUMN: f32 = 2.0; // narrow columns so the outline looks smooth
-    for col in 0..=(VIEW_WIDTH / COLUMN) as i32 {
-        let screen_x = col as f32 * COLUMN;
-        let world_x = screen_x + scroll;
-        // Two octaves: big hills with smaller bumps on top.
-        let n = 0.75 * smooth_noise(world_x / wavelength, seed) + 0.25 * smooth_noise(world_x / (wavelength * 0.3), seed + 7);
-        let top = (base_y - n * height + offset_y).round();
-        draw_rectangle(tl.x + screen_x, tl.y + top, COLUMN, VIEW_HEIGHT - top + 1.0, color);
+        draw_rectangle(tl.x + x, tl.y + y, 1.0, 1.0, lerp_color(sky_color(palette, y), DUSK_STAR, brightness));
     }
 }
 
@@ -131,6 +174,105 @@ fn draw_pillars(tl: Vec2, level_size: Vec2, factor: f32, color: Color) {
         if hash(i, 25) < 0.5 {
             // A broken-off chunk on top of some pillars.
             draw_rectangle(tl.x + x + 1.0, tl.y + top - 4.0, (width * 0.5).floor(), 4.0, color);
+        }
+    }
+}
+
+// --- Beach ----------------------------------------------------------------------------
+
+/// Puffy clouds made of overlapping circles on a flat base, drifting slowly sideways.
+fn draw_clouds(tl: Vec2, level_size: Vec2, tick: u64) {
+    let (scroll, _) = layer_offset(tl, level_size, 0.08);
+    let span = VIEW_WIDTH + 80.0; // clouds wrap around over this width
+    for i in 0..7 {
+        let size = (7.0 + hash(i, 41) * 7.0).floor();
+        let drift = tick as f32 * DT * (2.0 + hash(i, 42) * 3.0); // px, a few per second
+        let x = ((hash(i, 43) * span - scroll - drift).rem_euclid(span) - 40.0).floor();
+        let y = (12.0 + hash(i, 44) * 50.0).floor();
+        let (px, py) = (tl.x + x, tl.y + y);
+        // Shaded underside first, then the white puffs on top of it.
+        draw_rectangle(px, py + size * 0.3, size * 3.2, size * 0.5 + 1.0, BEACH_CLOUD_SHADE);
+        for (dx, dy, r) in [(0.6, 0.0, 0.6), (1.5, -0.35, 0.85), (2.5, 0.0, 0.6)] {
+            draw_circle((px + size * dx).floor(), (py + size * dy).floor(), (size * r).floor(), BEACH_CLOUD);
+        }
+        draw_rectangle(px, py, size * 3.2, size * 0.3 + 1.0, BEACH_CLOUD);
+    }
+}
+
+/// The sea, from the horizon to the bottom of the screen: pale near the horizon, deeper
+/// blue up close, with short glints of light that drift and twinkle. Returns the
+/// horizon's y on screen, for the islands to sit on.
+fn draw_sea(tl: Vec2, level_size: Vec2, tick: u64) -> f32 {
+    let (scroll, offset_y) = layer_offset(tl, level_size, 0.12);
+    let horizon = (118.0 + offset_y).round();
+    let depth = (VIEW_HEIGHT - horizon).max(1.0);
+    for row in horizon as i32..VIEW_HEIGHT as i32 {
+        let t = (row as f32 - horizon) / depth;
+        draw_rectangle(tl.x, tl.y + row as f32, VIEW_WIDTH, 1.0, lerp_color(BEACH_SEA_FAR, BEACH_SEA_NEAR, t));
+    }
+    for k in 0..45 {
+        if (tick / 9 + k as u64 * 5).is_multiple_of(11) {
+            continue; // this glint is off for a moment: twinkling
+        }
+        let drift = tick as f32 * DT * 1.5;
+        let x = (hash(k, 51) * VIEW_WIDTH * 2.0 - scroll - drift).rem_euclid(VIEW_WIDTH).floor();
+        let y = (horizon + 2.0 + hash(k, 52) * (depth - 4.0)).floor();
+        let len = (2.0 + hash(k, 53) * 4.0).floor();
+        draw_rectangle(tl.x + x, tl.y + y, len, 1.0, BEACH_WAVE);
+    }
+    horizon
+}
+
+/// Distant islands rising out of the sea along the horizon, only where the noise is
+/// high, so they come and go instead of forming a solid coastline.
+fn draw_islands(tl: Vec2, level_size: Vec2, horizon: f32, color: Color) {
+    let hills = Hills { factor: 0.12, base_y: horizon, height: 14.0, wavelength: 50.0, seed: 61 };
+    let (scroll, _) = layer_offset(tl, level_size, hills.factor);
+    const COLUMN: f32 = 2.0;
+    for col in 0..=(VIEW_WIDTH / COLUMN) as i32 {
+        let screen_x = col as f32 * COLUMN;
+        let n = hills.noise(screen_x + scroll);
+        if n > 0.55 {
+            let height = ((n - 0.55) / 0.45 * hills.height).round();
+            draw_rectangle(tl.x + screen_x, tl.y + horizon - height, COLUMN, height, color);
+        }
+    }
+}
+
+/// Palm tree silhouettes: a leaning trunk and a crown of drooping fronds.
+fn draw_palms(tl: Vec2, level_size: Vec2, factor: f32, color: Color) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, factor);
+    const SPACING: f32 = 36.0;
+    let first = (scroll / SPACING).floor() as i32 - 1;
+    for i in first..=first + (VIEW_WIDTH / SPACING) as i32 + 2 {
+        if hash(i, 71) < 0.35 {
+            continue;
+        }
+        let base_x = (i as f32 * SPACING - scroll + hash(i, 72) * 12.0).floor();
+        let base_y = 156.0 + offset_y;
+        let height = (26.0 + hash(i, 73) * 22.0).floor();
+        let lean = (hash(i, 74) - 0.5) * 16.0; // how far the top leans sideways, in px
+
+        // Trunk: 2-px slices that curve more toward the top.
+        let mut top = vec2(base_x, base_y);
+        let mut r = 0.0;
+        while r < height {
+            let t = r / height;
+            let x = (base_x + lean * t * t).floor();
+            let width = if t < 0.6 { 3.0 } else { 2.0 };
+            top = vec2(x, (base_y - r).floor());
+            draw_rectangle(tl.x + x, tl.y + top.y - 2.0, width, 2.0, color);
+            r += 2.0;
+        }
+
+        // Fronds: each one heads out sideways and droops more the farther it goes.
+        for (dir, spread, droop) in [(-1.0, 1.7, 0.11), (-1.0, 1.0, 0.2), (1.0, 1.7, 0.11), (1.0, 1.0, 0.2), (0.4, 0.5, 0.05)] {
+            for j in 0..9 {
+                let j = j as f32;
+                let x = (top.x + 1.0 + dir * j * spread).floor();
+                let y = (top.y - 3.0 + j * j * droop).floor();
+                draw_rectangle(tl.x + x, tl.y + y, 2.0, 2.0, color);
+            }
         }
     }
 }
@@ -170,5 +312,15 @@ mod tests {
         // At the bottom of the level there's no vertical offset.
         let (_, dy) = layer_offset(vec2(0.0, level.y - VIEW_HEIGHT), level, 0.6);
         assert_eq!(dy, 0.0);
+    }
+
+    #[test]
+    fn sky_color_stays_opaque_even_off_screen() {
+        // Rows above or below the screen (e.g. the moon's glow) clamp to the ends.
+        for scene in [Scene::DuskRuins, Scene::Beach] {
+            for row in [-50.0, 0.0, 90.0, 180.0, 400.0] {
+                assert_eq!(sky_color(scene.palette(), row).a, 1.0);
+            }
+        }
     }
 }
