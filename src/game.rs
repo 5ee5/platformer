@@ -4,28 +4,39 @@
 use macroquad::math::{vec2, Vec2};
 
 use crate::camera::FollowCamera;
+use crate::collision::boxes_overlap;
 use crate::effects::Effects;
 use crate::enemy::{check_player_hit, Enemy, PlayerHit};
 use crate::input::Input;
-use crate::level::Level;
+use crate::level::{box_at_feet, Level};
+use crate::platform::Platform;
 use crate::player::Player;
 use crate::tuning::*;
 
 pub const VIEW_SIZE: Vec2 = Vec2::new(VIEW_WIDTH, VIEW_HEIGHT);
+pub const EXIT_SIZE: Vec2 = Vec2::new(EXIT_W, EXIT_H);
+pub const CHECKPOINT_SIZE: Vec2 = Vec2::new(CHECKPOINT_W, CHECKPOINT_H);
+pub const COIN_BOX: Vec2 = Vec2::new(COIN_SIZE, COIN_SIZE);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Phase {
     Playing,
-    /// The player died. The world freezes and the screen fades out, then the level
-    /// restarts when this reaches 0.
+    /// The player died. The world freezes and the screen fades out, then the player
+    /// respawns when this reaches 0.
     Dying { frames_left: u32 },
+    /// Reached the exit. The world freezes and fades out, then the next level starts.
+    LevelComplete { frames_left: u32 },
+    /// Finished the last level. Press jump to play again from the start.
+    Won,
 }
 
-/// The level plus everything that moves in it.
 pub struct Game {
-    pub level: Level,
+    pub levels: Vec<Level>,
+    pub level_index: usize,
+
     pub player: Player,
     pub enemies: Vec<Enemy>,
+    pub platforms: Vec<Platform>,
     pub camera: FollowCamera,
     pub fx: Effects,
     pub phase: Phase,
@@ -33,40 +44,91 @@ pub struct Game {
     pub hitstop: u32,
     /// Black overlay strength: 0 = fully visible, 1 = black.
     pub fade: f32,
-    /// How many times the level restarted (died or fell out). Shown in the debug overlay.
+    /// Frames left to show the level name.
+    pub title_frames: u32,
+
+    /// Where dying puts you back (feet position): the level start, or the last
+    /// checkpoint touched.
+    pub respawn_feet: Vec2,
+    pub active_checkpoint: Option<usize>,
+    /// One entry per coin in the current level. Collected coins stay collected when you
+    /// die, so a hard jump doesn't have to be repeated just for the coin.
+    pub coins_taken: Vec<bool>,
+    /// Coins collected in finished levels, and how many those levels had in total.
+    pub coins_banked: u32,
+    pub coins_banked_possible: u32,
+    /// How many times the player respawned. Shown in the debug overlay.
     pub restarts: u32,
 }
 
 impl Game {
-    pub fn new(level: Level) -> Self {
-        let (player, enemies, camera) = Game::spawn(&level);
-        Game {
-            level,
-            player,
-            enemies,
-            camera,
+    pub fn new(levels: Vec<Level>) -> Self {
+        Game::starting_at(levels, 0)
+    }
+
+    /// Start on a particular level (clamped to the last one).
+    pub fn starting_at(levels: Vec<Level>, index: usize) -> Self {
+        assert!(!levels.is_empty(), "need at least one level");
+        let index = index.min(levels.len() - 1);
+        // Placeholder values; start_level fills everything in.
+        let mut game = Game {
+            levels,
+            level_index: 0,
+            player: Player::new(Vec2::ZERO),
+            enemies: Vec::new(),
+            platforms: Vec::new(),
+            camera: FollowCamera::new(Vec2::ZERO, VIEW_SIZE, VIEW_SIZE),
             fx: Effects::new(),
             phase: Phase::Playing,
             hitstop: 0,
-            fade: 1.0, // fade in from black when a level starts
+            fade: 1.0,
+            title_frames: 0,
+            respawn_feet: Vec2::ZERO,
+            active_checkpoint: None,
+            coins_taken: Vec::new(),
+            coins_banked: 0,
+            coins_banked_possible: 0,
             restarts: 0,
-        }
+        };
+        game.start_level(index);
+        game
     }
 
-    /// Fresh player, enemies and camera at the level's spawn points. The camera snaps
-    /// to the player rather than panning all the way back across the level.
-    fn spawn(level: &Level) -> (Player, Vec<Enemy>, FollowCamera) {
-        let player = Player::spawn_at_feet(level.player_spawn);
-        let enemies = level.enemy_spawns.iter().map(|&feet| Enemy::spawn_at_feet(feet)).collect();
-        let camera = FollowCamera::new(player.center(), VIEW_SIZE, level.map.pixel_size());
-        (player, enemies, camera)
+    pub fn level(&self) -> &Level {
+        &self.levels[self.level_index]
     }
 
-    fn restart(&mut self) {
-        (self.player, self.enemies, self.camera) = Game::spawn(&self.level);
+    pub fn is_last_level(&self) -> bool {
+        self.level_index + 1 == self.levels.len()
+    }
+
+    /// Coins collected so far in the current level.
+    pub fn coins_collected(&self) -> u32 {
+        self.coins_taken.iter().filter(|&&taken| taken).count() as u32
+    }
+
+    /// Begin a level from scratch: from its start, all coins back, faded in from black.
+    pub fn start_level(&mut self, index: usize) {
+        self.level_index = index;
+        self.respawn_feet = self.level().player_spawn;
+        self.active_checkpoint = None;
+        self.coins_taken = vec![false; self.level().coins.len()];
+        self.title_frames = LEVEL_TITLE_FRAMES;
+        self.fade = 1.0;
+        self.respawn();
+    }
+
+    /// Put the player at the respawn point, and enemies and platforms back where the
+    /// level starts them. The camera snaps rather than panning across the level.
+    fn respawn(&mut self) {
+        let level = &self.levels[self.level_index];
+        self.player = Player::spawn_at_feet(self.respawn_feet);
+        self.enemies = level.enemy_spawns.iter().map(|&feet| Enemy::spawn_at_feet(feet)).collect();
+        self.platforms = level.platforms.iter().map(Platform::new).collect();
+        self.camera = FollowCamera::new(self.player.center(), VIEW_SIZE, level.map.pixel_size());
         self.fx.clear();
         self.phase = Phase::Playing;
-        self.restarts += 1;
+        self.hitstop = 0;
     }
 
     /// Start the death sequence. `burst` = show the player exploding (skipped when
@@ -87,7 +149,17 @@ impl Game {
         for e in &mut self.enemies {
             e.prev_pos = e.pos;
         }
+        for p in &mut self.platforms {
+            p.prev_pos = p.pos;
+        }
         self.camera.prev_center = self.camera.center;
+    }
+
+    /// Fade to black over the last FADE_FRAMES of a countdown.
+    fn fade_out(&mut self, frames_left: u32) {
+        if frames_left <= FADE_FRAMES {
+            self.fade = 1.0 - frames_left as f32 / FADE_FRAMES as f32;
+        }
     }
 
     pub fn step(&mut self, input: &Input) {
@@ -99,31 +171,89 @@ impl Game {
             return;
         }
 
-        if let Phase::Dying { frames_left } = self.phase {
-            self.hold_still();
-            if frames_left <= FADE_FRAMES {
-                self.fade = 1.0 - frames_left as f32 / FADE_FRAMES as f32;
+        match self.phase {
+            Phase::Playing => {}
+            Phase::Dying { frames_left } => {
+                self.hold_still();
+                self.fade_out(frames_left);
+                if frames_left == 0 {
+                    self.respawn();
+                    self.restarts += 1;
+                } else {
+                    self.phase = Phase::Dying { frames_left: frames_left - 1 };
+                }
+                return;
             }
-            if frames_left == 0 {
-                self.restart();
-            } else {
-                self.phase = Phase::Dying { frames_left: frames_left - 1 };
+            Phase::LevelComplete { frames_left } => {
+                self.hold_still();
+                self.fade_out(frames_left);
+                if frames_left == 0 {
+                    self.coins_banked += self.coins_collected();
+                    self.coins_banked_possible += self.coins_taken.len() as u32;
+                    if self.is_last_level() {
+                        self.phase = Phase::Won;
+                    } else {
+                        self.start_level(self.level_index + 1);
+                    }
+                } else {
+                    self.phase = Phase::LevelComplete { frames_left: frames_left - 1 };
+                }
+                return;
             }
-            return;
+            Phase::Won => {
+                self.hold_still();
+                if input.jump_pressed {
+                    self.coins_banked = 0;
+                    self.coins_banked_possible = 0;
+                    self.start_level(0);
+                }
+                return;
+            }
         }
 
         self.fade = (self.fade - 1.0 / FADE_FRAMES as f32).max(0.0);
+        self.title_frames = self.title_frames.saturating_sub(1);
 
-        let map = &self.level.map;
-        self.player.update(input, map, DT);
+        let level = &self.levels[self.level_index];
+        let level_size = level.map.pixel_size();
+
+        // Platforms move first, so the player can ride along with this tick's movement.
+        for p in &mut self.platforms {
+            p.update(DT);
+        }
+        self.player.update(input, &level.map, &self.platforms, DT);
         spawn_player_effects(&self.player, &mut self.fx);
 
         for enemy in &mut self.enemies {
-            enemy.update(map, DT);
+            enemy.update(&level.map, DT);
         }
-        self.enemies.retain(|e| !e.is_gone(map));
+        self.enemies.retain(|e| !e.is_gone(&level.map));
 
-        let mut hurt = false;
+        let (pos, size) = (self.player.pos, self.player.size());
+
+        for (i, &coin) in level.coins.iter().enumerate() {
+            if !self.coins_taken[i] && boxes_overlap(pos, size, coin - COIN_BOX / 2.0, COIN_BOX) {
+                self.coins_taken[i] = true;
+                self.fx.on_coin(coin);
+            }
+        }
+
+        for (i, &flag) in level.checkpoints.iter().enumerate() {
+            let touching = boxes_overlap(pos, size, box_at_feet(flag, CHECKPOINT_SIZE), CHECKPOINT_SIZE);
+            if touching && self.active_checkpoint != Some(i) {
+                self.active_checkpoint = Some(i);
+                self.respawn_feet = flag;
+                self.fx.on_checkpoint(flag);
+            }
+        }
+
+        if boxes_overlap(pos, size, box_at_feet(level.exit, EXIT_SIZE), EXIT_SIZE) {
+            self.phase = Phase::LevelComplete { frames_left: LEVEL_COMPLETE_FRAMES };
+            self.fx.on_exit(level.exit - vec2(0.0, EXIT_H / 2.0));
+            return;
+        }
+
+        let mut hurt = level.map.touches_spikes(pos, size);
         for enemy in &mut self.enemies {
             match check_player_hit(&self.player, enemy) {
                 PlayerHit::Stomp => {
@@ -141,14 +271,13 @@ impl Game {
             self.die(true);
             return;
         }
-        if self.player.pos.y > map.pixel_size().y {
+        if self.player.pos.y > level_size.y {
             self.die(false);
             return;
         }
 
-        self.camera.update(self.player.center(), VIEW_SIZE, map.pixel_size());
+        self.camera.update(self.player.center(), VIEW_SIZE, level_size);
     }
-
 }
 
 /// Turn what the player did this tick (jumped, landed, skidded) into visual effects.
@@ -166,37 +295,52 @@ fn spawn_player_effects(p: &Player, fx: &mut Effects) {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+    use crate::collision::Tilemap;
     use crate::level;
 
-    const IDLE: Input = Input { left: false, right: false, jump_held: false, jump_pressed: false };
+    pub const IDLE: Input = Input { left: false, right: false, jump_held: false, jump_pressed: false };
+    const PRESS: Input = Input { left: false, right: false, jump_held: true, jump_pressed: true };
 
-    fn shipped_game() -> Game {
-        Game::new(level::parse_ldtk(include_str!("../assets/levels/test.ldtk")).unwrap())
+    /// A level from ASCII art. Tiles: '#' solid, '^' spikes. Objects (each in an empty
+    /// cell): 'P' player start, 'E' enemy, 'X' exit and 'C' checkpoint (standing on the
+    /// cell's floor), 'o' coin (cell center).
+    pub fn level_from_ascii(rows: &[&str]) -> Level {
+        let mut level = Level {
+            name: "Test".to_owned(),
+            map: Tilemap::from_ascii(rows),
+            player_spawn: Vec2::ZERO,
+            enemy_spawns: Vec::new(),
+            exit: Vec2::ZERO,
+            checkpoints: Vec::new(),
+            coins: Vec::new(),
+            platforms: Vec::new(),
+        };
+        for (ty, row) in rows.iter().enumerate() {
+            for (tx, c) in row.chars().enumerate() {
+                let feet = vec2((tx as f32 + 0.5) * TILE_SIZE, (ty as f32 + 1.0) * TILE_SIZE);
+                match c {
+                    'P' => level.player_spawn = feet,
+                    'E' => level.enemy_spawns.push(feet),
+                    'X' => level.exit = feet,
+                    'C' => level.checkpoints.push(feet),
+                    'o' => level.coins.push(feet - vec2(0.0, TILE_SIZE / 2.0)),
+                    _ => {}
+                }
+            }
+        }
+        level
     }
 
-    /// Index of the enemy closest to tile column `tx`.
-    fn enemy_near_column(game: &Game, tx: f32) -> usize {
-        let x = tx * TILE_SIZE;
-        (0..game.enemies.len())
-            .min_by(|&a, &b| {
-                let da = (game.enemies[a].pos.x - x).abs();
-                let db = (game.enemies[b].pos.x - x).abs();
-                da.total_cmp(&db)
-            })
-            .unwrap()
-    }
-
-    /// Step until `done` returns true, or panic after `max_ticks`.
-    fn step_until(game: &mut Game, max_ticks: u32, done: impl Fn(&Game) -> bool) {
+    fn step_until(game: &mut Game, max_ticks: u32, input: &Input, done: impl Fn(&Game) -> bool) {
         for _ in 0..max_ticks {
-            game.step(&IDLE);
+            game.step(input);
             if done(game) {
                 return;
             }
         }
-        panic!("condition not reached in {max_ticks} ticks");
+        panic!("condition not reached in {max_ticks} ticks (phase {:?})", game.phase);
     }
 
     fn put_player(game: &mut Game, pos: Vec2) {
@@ -204,25 +348,34 @@ mod tests {
         game.player.prev_pos = pos;
     }
 
+    fn run(right: bool) -> Input {
+        Input { right, left: !right, ..IDLE }
+    }
+
     #[test]
-    fn standing_still_at_spawn_is_safe() {
-        let mut game = shipped_game();
-        for _ in 0..3000 {
-            game.step(&IDLE);
+    fn standing_still_at_spawn_is_safe_in_every_shipped_level() {
+        let levels = level::parse_ldtk(level::WORLD_JSON).unwrap();
+        for i in 0..levels.len() {
+            let mut game = Game::starting_at(level::parse_ldtk(level::WORLD_JSON).unwrap(), i);
+            for _ in 0..3000 {
+                game.step(&IDLE);
+            }
+            assert_eq!(game.restarts, 0, "{}: died while standing at the start", game.level().name);
+            assert_eq!(game.phase, Phase::Playing);
         }
-        assert_eq!(game.restarts, 0);
-        assert_eq!(game.phase, Phase::Playing);
     }
 
     #[test]
     fn dropping_onto_an_enemy_stomps_it_and_bounces() {
-        let mut game = shipped_game();
-        // The enemy on the island between the two gaps. Hover the player above it.
-        let i = enemy_near_column(&game, 13.0);
-        let target = game.enemies[i].pos;
+        let mut game = Game::new(vec![level_from_ascii(&[
+            "#..........#",
+            "#.P....E..X#",
+            "############",
+        ])]);
+        let target = game.enemies[0].pos;
         put_player(&mut game, target + vec2((ENEMY_W - PLAYER_W) / 2.0, -PLAYER_H - 20.0));
 
-        step_until(&mut game, 60, |g| !g.enemies[i].is_alive());
+        step_until(&mut game, 60, &IDLE, |g| !g.enemies[0].is_alive());
         assert_eq!(game.player.vel.y, -STOMP_BOUNCE_SPEED, "player should bounce");
         assert_eq!(game.hitstop, HITSTOP_FRAMES);
         assert!(!game.fx.particles.is_empty(), "stomp should burst");
@@ -240,46 +393,144 @@ mod tests {
         for _ in 0..=ENEMY_SQUASH_FRAMES {
             game.step(&IDLE);
         }
-        assert_eq!(game.enemies.len(), game.level.enemy_spawns.len() - 1, "squashed enemy is removed");
+        assert!(game.enemies.is_empty(), "squashed enemy is removed");
         assert_eq!(game.phase, Phase::Playing, "a stomp must not hurt the player");
     }
 
     #[test]
-    fn walking_into_an_enemy_plays_death_then_restarts() {
-        let mut game = shipped_game();
-        game.enemies.pop(); // pretend one was already stomped; a restart must bring it back
-        let i = enemy_near_column(&game, 13.0);
-        let enemy = &game.enemies[i];
-        // Stand on the same floor, just ahead of it (it starts out walking right).
-        let pos = vec2(enemy.pos.x + ENEMY_W + 2.0, enemy.pos.y + ENEMY_H - PLAYER_H);
-        put_player(&mut game, pos);
-
-        step_until(&mut game, 60, |g| g.phase != Phase::Playing);
+    fn walking_into_an_enemy_plays_death_then_respawns() {
+        let mut game = Game::new(vec![level_from_ascii(&[
+            "#..........#",
+            "#P....E...X#",
+            "############",
+        ])]);
+        let spawn = game.player.pos;
+        step_until(&mut game, 120, &run(true), |g| g.phase != Phase::Playing);
         assert!(!game.fx.particles.is_empty(), "death should burst");
-        assert_eq!(game.restarts, 0, "restart waits for the death animation");
+        assert_eq!(game.restarts, 0, "respawn waits for the death animation");
 
-        step_until(&mut game, DEATH_FRAMES + 5, |g| g.restarts == 1);
-        assert_eq!(game.fade, 1.0, "fully black at the moment of restart");
-        assert_eq!(game.player.pos, Player::spawn_at_feet(game.level.player_spawn).pos);
-        assert_eq!(game.enemies.len(), game.level.enemy_spawns.len(), "enemies are restored");
-
-        step_until(&mut game, FADE_FRAMES + 1, |g| g.fade == 0.0);
+        step_until(&mut game, DEATH_FRAMES + 5, &IDLE, |g| g.restarts == 1);
+        assert_eq!(game.fade, 1.0, "fully black at the moment of respawn");
+        assert_eq!(game.player.pos, spawn);
+        assert_eq!(game.enemies.len(), 1, "enemies are restored");
+        step_until(&mut game, FADE_FRAMES + 1, &IDLE, |g| g.fade == 0.0);
     }
 
     #[test]
-    fn falling_out_of_the_level_restarts() {
-        let mut game = shipped_game();
-        // Above the first gap (tiles 10-11).
-        put_player(&mut game, vec2(10.0 * TILE_SIZE + 2.0, 12.0 * TILE_SIZE));
-        step_until(&mut game, 60, |g| g.phase != Phase::Playing);
+    fn falling_out_of_the_level_respawns() {
+        let mut game = Game::new(vec![level_from_ascii(&[
+            "#.........#",
+            "#P.......X#",
+            "###...#####",
+        ])]);
+        step_until(&mut game, 120, &run(true), |g| g.phase != Phase::Playing);
         // Off-screen already, so it goes straight to the fade.
-        step_until(&mut game, FADE_FRAMES + 2, |g| g.restarts == 1);
+        step_until(&mut game, FADE_FRAMES + 2, &IDLE, |g| g.restarts == 1);
+    }
+
+    #[test]
+    fn spikes_kill() {
+        let mut game = Game::new(vec![level_from_ascii(&[
+            "#.........#",
+            "#P...^...X#",
+            "###########",
+        ])]);
+        step_until(&mut game, 120, &run(true), |g| matches!(g.phase, Phase::Dying { .. }));
+    }
+
+    #[test]
+    fn checkpoint_moves_the_respawn_point() {
+        let mut game = Game::new(vec![level_from_ascii(&[
+            "#..........#",
+            "#P..C..E..X#",
+            "############",
+        ])]);
+        let flag = game.level().checkpoints[0];
+        step_until(&mut game, 120, &run(true), |g| g.active_checkpoint == Some(0));
+        assert_eq!(game.respawn_feet, flag);
+        // Keep running into the enemy, then wait for the respawn.
+        step_until(&mut game, 120, &run(true), |g| g.phase != Phase::Playing);
+        step_until(&mut game, DEATH_FRAMES + 5, &IDLE, |g| g.restarts == 1);
+        let feet = vec2(game.player.center().x, game.player.pos.y + PLAYER_H);
+        assert_eq!(feet, flag, "respawned at the checkpoint");
+    }
+
+    #[test]
+    fn coins_are_collected_and_survive_death() {
+        let mut game = Game::new(vec![level_from_ascii(&[
+            "#............#",
+            "#P.o.o...E..X#",
+            "##############",
+        ])]);
+        step_until(&mut game, 120, &run(true), |g| g.coins_collected() == 2);
+        assert!(!game.fx.particles.is_empty(), "pickup sparkle");
+        step_until(&mut game, 120, &run(true), |g| g.phase != Phase::Playing);
+        step_until(&mut game, DEATH_FRAMES + 5, &IDLE, |g| g.restarts == 1);
+        assert_eq!(game.coins_collected(), 2, "coins stay collected after dying");
+    }
+
+    fn two_levels() -> Vec<Level> {
+        vec![
+            level_from_ascii(&["#.......#", "#P.o...X#", "#########"]),
+            level_from_ascii(&["#.......#", "#P.oo..X#", "#########"]),
+        ]
+    }
+
+    #[test]
+    fn exit_leads_to_the_next_level_and_banks_coins() {
+        let mut game = Game::new(two_levels());
+        step_until(&mut game, 200, &run(true), |g| matches!(g.phase, Phase::LevelComplete { .. }));
+        step_until(&mut game, LEVEL_COMPLETE_FRAMES + 2, &IDLE, |g| g.level_index == 1);
+        assert_eq!((game.coins_banked, game.coins_banked_possible), (1, 1));
+        assert_eq!(game.coins_collected(), 0, "new level starts with its coins back");
+        assert_eq!(game.title_frames, LEVEL_TITLE_FRAMES);
+        assert_eq!(game.fade, 1.0, "new level fades in");
+    }
+
+    #[test]
+    fn finishing_the_last_level_wins_and_jump_starts_over() {
+        let mut game = Game::starting_at(two_levels(), 1);
+        step_until(&mut game, 200, &run(true), |g| matches!(g.phase, Phase::LevelComplete { .. }));
+        step_until(&mut game, LEVEL_COMPLETE_FRAMES + 2, &IDLE, |g| g.phase == Phase::Won);
+        assert_eq!(game.coins_banked, 2);
+        for _ in 0..100 {
+            game.step(&IDLE);
+        }
+        assert_eq!(game.phase, Phase::Won, "waits on the win screen");
+        game.step(&PRESS);
+        assert_eq!((game.level_index, game.phase), (0, Phase::Playing));
+        assert_eq!(game.coins_banked, 0);
+    }
+
+    #[test]
+    fn riding_an_elevator_in_game() {
+        use crate::platform::PlatformDef;
+        let mut level = level_from_ascii(&[
+            "#.........#",
+            "#.........#",
+            "#.........#",
+            "#.......X.#",
+            "#......####",
+            "#.........#",
+            "#.........#",
+            "#P........#",
+            "####......#",
+        ]);
+        // An elevator from the bottom right up to the exit ledge's height.
+        level.platforms.push(PlatformDef { start: vec2(64.0, 128.0), end: vec2(64.0, 64.0), size: vec2(48.0, 8.0) });
+        let mut game = Game::new(vec![level]);
+        put_player(&mut game, vec2(74.0, 128.0 - PLAYER_H));
+        for _ in 0..300 {
+            game.step(&IDLE);
+            assert_eq!(game.phase, Phase::Playing, "fell off the elevator");
+        }
+        assert_eq!(game.player.riding, Some(0));
     }
 
     #[test]
     fn new_game_fades_in() {
-        let mut game = shipped_game();
+        let mut game = Game::new(two_levels());
         assert_eq!(game.fade, 1.0);
-        step_until(&mut game, FADE_FRAMES + 1, |g| g.fade == 0.0);
+        step_until(&mut game, FADE_FRAMES + 1, &IDLE, |g| g.fade == 0.0);
     }
 }

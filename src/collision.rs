@@ -6,27 +6,35 @@
 
 use macroquad::math::{vec2, Vec2};
 
-use crate::tuning::TILE_SIZE;
+use crate::tuning::{SPIKE_HITBOX_HEIGHT, SPIKE_HITBOX_INSET, TILE_SIZE};
 
 /// Tolerance in pixels for edge tests. It absorbs float rounding, so a box resting
 /// exactly on a tile edge isn't treated as overlapping the next row or column over.
 /// Without it, running along a floor could "snag" on the seams between floor tiles.
 const EPS: f32 = 0.001;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Tile {
+    Empty,
+    Solid,
+    /// Not solid (you can walk into them) but deadly to touch.
+    Spikes,
+}
+
 pub struct Tilemap {
     pub width: usize,
     pub height: usize,
     /// Row-major: index = y * width + x.
-    solid: Vec<bool>,
+    tiles: Vec<Tile>,
 }
 
 impl Tilemap {
     pub fn new(width: usize, height: usize) -> Self {
-        Tilemap { width, height, solid: vec![false; width * height] }
+        Tilemap { width, height, tiles: vec![Tile::Empty; width * height] }
     }
 
-    /// Build a map from rows of text: '#' is solid, anything else is empty.
-    /// All rows must be the same length. Used by tests; real levels come from LDtk.
+    /// Build a map from rows of text: '#' is solid, '^' is spikes, anything else is
+    /// empty. All rows must be the same length. Used by tests; real levels come from LDtk.
     #[cfg(test)]
     pub fn from_ascii(rows: &[&str]) -> Self {
         let width = rows.first().map_or(0, |r| r.chars().count());
@@ -34,31 +42,82 @@ impl Tilemap {
         for (y, row) in rows.iter().enumerate() {
             assert_eq!(row.chars().count(), width, "row {y} has a different length");
             for (x, c) in row.chars().enumerate() {
-                map.set_solid(x, y, c == '#');
+                let tile = match c {
+                    '#' => Tile::Solid,
+                    '^' => Tile::Spikes,
+                    _ => Tile::Empty,
+                };
+                map.set(x, y, tile);
             }
         }
         map
     }
 
-    pub fn set_solid(&mut self, x: usize, y: usize, solid: bool) {
-        self.solid[y * self.width + x] = solid;
+    pub fn set(&mut self, x: usize, y: usize, tile: Tile) {
+        self.tiles[y * self.width + x] = tile;
     }
 
-    /// Is the tile at (tx, ty) solid? Outside the map, the left, right and top count
-    /// as solid walls, and everything below the map is empty so the player can fall out.
-    pub fn is_solid(&self, tx: i32, ty: i32) -> bool {
+    /// The tile at (tx, ty). Outside the map, the left, right and top count as solid
+    /// walls, and everything below the map is empty so the player can fall out.
+    pub fn tile(&self, tx: i32, ty: i32) -> Tile {
         if ty >= self.height as i32 {
-            return false;
+            return Tile::Empty;
         }
         if tx < 0 || ty < 0 || tx >= self.width as i32 {
-            return true;
+            return Tile::Solid;
         }
-        self.solid[ty as usize * self.width + tx as usize]
+        self.tiles[ty as usize * self.width + tx as usize]
+    }
+
+    pub fn is_solid(&self, tx: i32, ty: i32) -> bool {
+        self.tile(tx, ty) == Tile::Solid
+    }
+
+    /// Do spikes point down? True when they hang from a ceiling with nothing under
+    /// them; otherwise they point up (the usual case, sitting on a floor).
+    pub fn spikes_point_down(&self, tx: i32, ty: i32) -> bool {
+        self.is_solid(tx, ty - 1) && !self.is_solid(tx, ty + 1)
+    }
+
+    /// The deadly part of a spike tile as (top-left, size): the strip next to the
+    /// spikes' base, a bit narrower than the tile. Brushing the tips is forgiven.
+    pub fn spike_hitbox(&self, tx: i32, ty: i32) -> (Vec2, Vec2) {
+        let size = vec2(TILE_SIZE - 2.0 * SPIKE_HITBOX_INSET, SPIKE_HITBOX_HEIGHT);
+        let x = tx as f32 * TILE_SIZE + SPIKE_HITBOX_INSET;
+        let y = if self.spikes_point_down(tx, ty) {
+            ty as f32 * TILE_SIZE
+        } else {
+            (ty + 1) as f32 * TILE_SIZE - SPIKE_HITBOX_HEIGHT
+        };
+        (vec2(x, y), size)
+    }
+
+    /// Does a box touch the deadly part of any spike tile?
+    pub fn touches_spikes(&self, pos: Vec2, size: Vec2) -> bool {
+        let (left, right) = tile_span(pos.x, pos.x + size.x);
+        let (top, bottom) = tile_span(pos.y, pos.y + size.y);
+        (top..=bottom).any(|ty| {
+            (left..=right).any(|tx| {
+                if self.tile(tx, ty) != Tile::Spikes {
+                    return false;
+                }
+                let (spike_pos, spike_size) = self.spike_hitbox(tx, ty);
+                boxes_overlap(pos, size, spike_pos, spike_size)
+            })
+        })
     }
 
     pub fn pixel_size(&self) -> Vec2 {
         vec2(self.width as f32 * TILE_SIZE, self.height as f32 * TILE_SIZE)
     }
+}
+
+/// Strict overlap test between two boxes: touching along an edge doesn't count.
+pub fn boxes_overlap(a_pos: Vec2, a_size: Vec2, b_pos: Vec2, b_size: Vec2) -> bool {
+    a_pos.x < b_pos.x + b_size.x
+        && b_pos.x < a_pos.x + a_size.x
+        && a_pos.y < b_pos.y + b_size.y
+        && b_pos.y < a_pos.y + a_size.y
 }
 
 /// Which sides of the box hit a solid tile during a move.
@@ -353,6 +412,35 @@ mod tests {
         let (pos, c) = move_and_collide(&map, vec2(5.0, 5.0), vec2(4.0, 4.0), vec2(0.0, 500.0));
         assert_eq!(pos.y, 505.0);
         assert_eq!(c, Contacts::default());
+    }
+
+    #[test]
+    fn spikes_are_not_solid() {
+        let map = Tilemap::from_ascii(&["....", "..^.", "####"]);
+        let (pos, c) = move_and_collide(&map, vec2(0.0, 2.0 * T - SIZE.y), SIZE, vec2(40.0, 0.0));
+        assert_eq!(pos.x, 40.0);
+        assert!(!c.right);
+    }
+
+    #[test]
+    fn touching_spike_base_hurts_but_tips_are_forgiven() {
+        let map = Tilemap::from_ascii(&["....", "..^.", "####"]);
+        let floor_y = 2.0 * T - SIZE.y;
+        // Standing in the spike tile: deadly.
+        assert!(map.touches_spikes(vec2(2.0 * T, floor_y), SIZE));
+        // Hovering just above the hitbox (inside the tile's top part): forgiven.
+        let above_hitbox = 2.0 * T - SPIKE_HITBOX_HEIGHT - SIZE.y;
+        assert!(!map.touches_spikes(vec2(2.0 * T, above_hitbox), SIZE));
+        // Standing right beside the spikes: fine.
+        assert!(!map.touches_spikes(vec2(T + SPIKE_HITBOX_INSET - SIZE.x, floor_y), SIZE));
+    }
+
+    #[test]
+    fn ceiling_spikes_point_down() {
+        let map = Tilemap::from_ascii(&["####", "..^.", "....", "####"]);
+        assert!(map.spikes_point_down(2, 1));
+        let (pos, _) = map.spike_hitbox(2, 1);
+        assert_eq!(pos.y, T, "hitbox hugs the ceiling");
     }
 
     #[test]
