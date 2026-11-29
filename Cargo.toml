@@ -1,0 +1,12 @@
+[package]
+name = "platformer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+macroquad = "0.4"
+
+# Debug builds of the game run fine, but optimizing dependencies keeps
+# macroquad's rendering snappy without slowing down our own compile times.
+[profile.dev.package."*"]
+opt-level = 2

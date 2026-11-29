@@ -1,0 +1,97 @@
+//! Every gameplay number lives here so it can be tuned in one place.
+//!
+//! Units:
+//! - Distances are in world pixels. One tile is 16 px.
+//! - Speeds are in px/second. Accelerations are in px/second².
+//! - +y points DOWN (screen convention): negative y velocity means moving up.
+//! - "Frames" means physics ticks, which run at `PHYSICS_HZ` no matter what the
+//!   monitor refresh rate is. At 60 Hz, 1 frame = 1/60 s ≈ 16.7 ms.
+
+use macroquad::color::Color;
+
+// ---------------------------------------------------------------------------
+// Simulation
+// ---------------------------------------------------------------------------
+
+/// Physics ticks per second. All movement is simulated in fixed steps of 1/PHYSICS_HZ.
+pub const PHYSICS_HZ: f32 = 60.0;
+
+/// Length of one physics tick in seconds (derived, don't edit).
+pub const DT: f32 = 1.0 / PHYSICS_HZ;
+
+/// Max physics ticks to run in a single rendered frame. If the game stalls
+/// (window drag, breakpoint) we drop the backlog instead of fast-forwarding.
+pub const MAX_STEPS_PER_FRAME: u32 = 5;
+
+// ---------------------------------------------------------------------------
+// View
+// ---------------------------------------------------------------------------
+
+/// How many world pixels tall the visible area is. The window is scaled to fit,
+/// so a smaller number = more zoomed in.
+pub const VIEW_HEIGHT: f32 = 180.0;
+
+// ---------------------------------------------------------------------------
+// Player size
+// ---------------------------------------------------------------------------
+
+/// Player collision box width in px.
+pub const PLAYER_W: f32 = 12.0;
+/// Player collision box height in px. Kept under one tile (16) so the player fits
+/// through 1-tile-high corridors.
+pub const PLAYER_H: f32 = 14.0;
+
+// ---------------------------------------------------------------------------
+// Horizontal movement
+// ---------------------------------------------------------------------------
+
+/// Top running speed in px/s.
+pub const MAX_RUN_SPEED: f32 = 140.0;
+
+/// How fast you speed up toward MAX_RUN_SPEED while holding a direction (px/s²).
+/// MAX_RUN_SPEED / RUN_ACCEL = seconds from standstill to full speed (~0.12 s).
+pub const RUN_ACCEL: f32 = 1200.0;
+
+/// How fast you slow to a stop when no direction is held (px/s²).
+/// Lower = more slide.
+pub const RUN_DECEL: f32 = 1600.0;
+
+/// Acceleration used when holding the direction opposite to your current
+/// velocity (px/s²). Higher than RUN_ACCEL so turning around feels snappy.
+pub const TURN_ACCEL: f32 = 2400.0;
+
+/// Multiplier on all horizontal acceleration/deceleration while airborne.
+/// 1.0 = same control as on the ground, 0.0 = no air control at all.
+pub const AIR_ACCEL_MULT: f32 = 0.65;
+
+// ---------------------------------------------------------------------------
+// Vertical movement
+// ---------------------------------------------------------------------------
+
+/// Downward acceleration in px/s².
+pub const GRAVITY: f32 = 1100.0;
+
+/// Terminal velocity: falling speed is capped at this (px/s).
+pub const MAX_FALL_SPEED: f32 = 400.0;
+
+/// Upward speed applied at the moment of jumping (px/s).
+/// Peak height ≈ JUMP_SPEED² / (2 · GRAVITY) ≈ 56 px ≈ 3.5 tiles.
+pub const JUMP_SPEED: f32 = 350.0;
+
+// ---------------------------------------------------------------------------
+// TEMPORARY (stage 1 only): flat floor and side walls until tile collision exists.
+// ---------------------------------------------------------------------------
+
+/// y coordinate of the temporary flat floor.
+pub const TEMP_GROUND_Y: f32 = 150.0;
+/// Width of the temporary arena; the player is kept between x = 0 and this.
+pub const TEMP_ARENA_W: f32 = 320.0;
+
+// ---------------------------------------------------------------------------
+// Colors (placeholder art)
+// ---------------------------------------------------------------------------
+
+pub const COLOR_BACKGROUND: Color = Color::new(0.10, 0.11, 0.16, 1.0);
+pub const COLOR_PLAYER: Color = Color::new(0.95, 0.75, 0.25, 1.0);
+pub const COLOR_GROUND: Color = Color::new(0.35, 0.38, 0.48, 1.0);
+pub const COLOR_DEBUG_BOX: Color = Color::new(0.2, 1.0, 0.4, 1.0);
