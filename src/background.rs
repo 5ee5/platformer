@@ -2,6 +2,8 @@
 //! the level the farther away they are. Each scene (theme.rs) has its own scenery:
 //! - Dusk ruins: stars, a moon, far hills, broken pillars, near hills.
 //! - Beach: a sun, drifting clouds, the sea with distant islands, palm trees, dunes.
+//! - Lava caves: stalactites, a glowing lava sea far below, rock spires lit by it,
+//!   embers drifting up, jagged rocks.
 //!
 //! Everything is generated from deterministic noise, so the scenery is identical every
 //! run and needs no image files. Every color drawn is opaque; where something should
@@ -92,6 +94,13 @@ pub fn draw_background(scene: Scene, view_top_left: Vec2, level_size: Vec2, tick
             draw_islands(tl, level_size, horizon, palette.far);
             draw_palms(tl, level_size, 0.35, palette.mid);
             draw_hills(tl, level_size, Hills { factor: 0.6, base_y: 160.0, height: 14.0, wavelength: 60.0, seed: 31 }, VIEW_HEIGHT, palette.near);
+        }
+        Scene::LavaCaves => {
+            draw_lava_sea(tl, level_size, tick);
+            draw_stalactites(tl, level_size, 0.15, palette.far);
+            draw_embers(tl, level_size, tick, palette);
+            draw_spires(tl, level_size, 0.35, palette);
+            draw_jagged_rocks(tl, level_size, palette.near);
         }
     }
 }
@@ -277,6 +286,106 @@ fn draw_palms(tl: Vec2, level_size: Vec2, factor: f32, color: Color) {
     }
 }
 
+// --- Lava caves ------------------------------------------------------------------------
+
+/// A distant sea of lava along the bottom of the view, glowing brighter at its surface,
+/// with a slow shimmer moving across it.
+fn draw_lava_sea(tl: Vec2, level_size: Vec2, tick: u64) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, 0.1);
+    let surface = (150.0 + offset_y).round();
+    for row in surface as i32..VIEW_HEIGHT as i32 {
+        let t = ((row as f32 - surface) / 12.0).min(1.0);
+        draw_rectangle(tl.x, tl.y + row as f32, VIEW_WIDTH, 1.0, lerp_color(COLOR_LAVA, COLOR_LAVA_DEEP, t));
+    }
+    draw_rectangle(tl.x, tl.y + surface, VIEW_WIDTH, 1.0, COLOR_LAVA_BRIGHT);
+    for k in 0..25 {
+        let drift = tick as f32 * DT * 4.0;
+        let x = (hash(k, 91) * VIEW_WIDTH * 2.0 - scroll - drift).rem_euclid(VIEW_WIDTH).floor();
+        let y = (surface + 1.0 + hash(k, 92) * 6.0).floor();
+        draw_rectangle(tl.x + x, tl.y + y, (2.0 + hash(k, 93) * 4.0).floor(), 1.0, COLOR_LAVA_BRIGHT);
+    }
+}
+
+/// Stalactites hanging from the cave roof: tapering teeth of different lengths.
+fn draw_stalactites(tl: Vec2, level_size: Vec2, factor: f32, color: Color) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, factor);
+    const SPACING: f32 = 9.0;
+    let first = (scroll / SPACING).floor() as i32 - 1;
+    // A solid strip of roof that the stalactites hang from.
+    let roof = (6.0 + offset_y).max(0.0);
+    draw_rectangle(tl.x, tl.y, VIEW_WIDTH, roof, color);
+    for i in first..=first + (VIEW_WIDTH / SPACING) as i32 + 2 {
+        let width = (3.0 + hash(i, 101) * 7.0).floor();
+        let length = (8.0 + hash(i, 102) * hash(i, 103) * 50.0).floor();
+        let x = (i as f32 * SPACING - scroll).floor();
+        // Rows narrow from full width at the roof to a 1-px tip.
+        let mut row = 0.0;
+        while row < length {
+            let w = (width * (1.0 - row / length)).ceil().max(1.0);
+            let left = x + ((width - w) / 2.0).floor();
+            draw_rectangle(tl.x + left, tl.y + roof + row, w, 2.0, color);
+            row += 2.0;
+        }
+    }
+}
+
+/// Embers rising from the lava below, swaying a little, fading toward the top.
+fn draw_embers(tl: Vec2, level_size: Vec2, tick: u64, palette: &Palette) {
+    let (scroll, _) = layer_offset(tl, level_size, 0.2);
+    let span = VIEW_HEIGHT + 20.0;
+    for i in 0..40 {
+        let speed = 6.0 + hash(i, 111) * 14.0; // px per second
+        let rise = (tick as f32 * DT * speed + hash(i, 112) * span) % span;
+        let y = (VIEW_HEIGHT - rise).floor();
+        let sway = (tick as f32 * DT * 1.5 + hash(i, 113) * 6.0).sin() * 3.0;
+        let x = (hash(i, 114) * VIEW_WIDTH * 2.0 - scroll + sway).rem_euclid(VIEW_WIDTH).floor();
+        let brightness = (rise / span).min(1.0); // dimmer as they climb
+        let color = lerp_color(COLOR_LAVA_GLOW, sky_color(palette, y), brightness * 0.8);
+        draw_rectangle(tl.x + x, tl.y + y, 1.0, 1.0, color);
+    }
+}
+
+/// Rock spires rising from below: tapering silhouettes with one edge lit orange by the
+/// lava.
+fn draw_spires(tl: Vec2, level_size: Vec2, factor: f32, palette: &Palette) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, factor);
+    let rim = lerp_color(palette.mid, palette.sky_light, 0.45);
+    const SPACING: f32 = 30.0;
+    let first = (scroll / SPACING).floor() as i32 - 1;
+    for i in first..=first + (VIEW_WIDTH / SPACING) as i32 + 2 {
+        if hash(i, 121) < 0.3 {
+            continue;
+        }
+        let width = (10.0 + hash(i, 122) * 12.0).floor();
+        let height = (30.0 + hash(i, 123) * 50.0).floor();
+        let x = (i as f32 * SPACING - scroll + hash(i, 124) * 10.0).floor();
+        let base = VIEW_HEIGHT + offset_y;
+        let mut row = 0.0;
+        while row < height {
+            // Wide at the base, narrowing to a point.
+            let w = (width * (1.0 - row / height).powf(0.7)).ceil().max(1.0);
+            let left = x + ((width - w) / 2.0).floor();
+            let y = base - row - 2.0;
+            draw_rectangle(tl.x + left, tl.y + y, w, 2.0, palette.mid);
+            draw_rectangle(tl.x + left, tl.y + y, 1.0, 2.0, rim);
+            row += 2.0;
+        }
+    }
+}
+
+/// Jagged rocks along the bottom: like hills, but with sharp steps instead of curves.
+fn draw_jagged_rocks(tl: Vec2, level_size: Vec2, color: Color) {
+    let (scroll, offset_y) = layer_offset(tl, level_size, 0.6);
+    const COLUMN: f32 = 4.0;
+    let first = (scroll / COLUMN).floor() as i32;
+    for i in first..=first + (VIEW_WIDTH / COLUMN) as i32 + 1 {
+        let height = (6.0 + hash(i, 131) * 10.0 + smooth_noise(i as f32 / 6.0, 132) * 14.0).floor();
+        let x = (i as f32 * COLUMN - scroll).floor();
+        let top = VIEW_HEIGHT - height + offset_y;
+        draw_rectangle(tl.x + x, tl.y + top, COLUMN, VIEW_HEIGHT - top + 1.0, color);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -317,7 +426,7 @@ mod tests {
     #[test]
     fn sky_color_stays_opaque_even_off_screen() {
         // Rows above or below the screen (e.g. the moon's glow) clamp to the ends.
-        for scene in [Scene::DuskRuins, Scene::Beach] {
+        for scene in [Scene::DuskRuins, Scene::Beach, Scene::LavaCaves] {
             for row in [-50.0, 0.0, 90.0, 180.0, 400.0] {
                 assert_eq!(sky_color(scene.palette(), row).a, 1.0);
             }

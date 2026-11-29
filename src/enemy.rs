@@ -70,12 +70,12 @@ impl Enemy {
             return;
         }
 
-        // Turn around rather than walk off a ledge or into spikes.
+        // Turn around rather than walk off a ledge or into spikes or lava.
         let probe = self.ledge_probe();
         let tile_at = |p: Vec2| map.tile((p.x / TILE_SIZE).floor() as i32, (p.y / TILE_SIZE).floor() as i32);
         let ground_ahead = tile_at(probe) == Tile::Solid;
-        let spikes_ahead = tile_at(vec2(probe.x, self.pos.y + ENEMY_H / 2.0)) == Tile::Spikes;
-        if self.grounded && (!ground_ahead || spikes_ahead) {
+        let hazard_ahead = tile_at(vec2(probe.x, self.pos.y + ENEMY_H / 2.0)).is_hazard();
+        if self.grounded && (!ground_ahead || hazard_ahead) {
             self.dir = -self.dir;
         }
 

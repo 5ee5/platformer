@@ -18,9 +18,11 @@ pub enum Scene {
     DuskRuins,
     /// A sunny beach: sea, clouds, distant islands, palm trees and dunes.
     Beach,
+    /// Deep underground: a lava sea glowing below, stalactites, rock spires, embers.
+    LavaCaves,
 }
 
-const SCENES: [Scene; 2] = [Scene::DuskRuins, Scene::Beach];
+const SCENES: [Scene; 3] = [Scene::DuskRuins, Scene::Beach, Scene::LavaCaves];
 
 impl Scene {
     pub fn for_level(level_index: usize) -> Scene {
@@ -31,6 +33,7 @@ impl Scene {
         match self {
             Scene::DuskRuins => &DUSK_RUINS,
             Scene::Beach => &BEACH,
+            Scene::LavaCaves => &LAVA_CAVES,
         }
     }
 }
@@ -42,7 +45,7 @@ pub struct Palette {
     pub sky_top: Color,
     pub sky_mid: Color,
     pub sky_horizon: Color,
-    /// The moon or the sun.
+    /// The moon or the sun; in the caves, the lava's glow (rim light and embers).
     pub sky_light: Color,
     /// Background layers, farthest to nearest. Farther ones sit closer to the sky color,
     /// like distant things seen through haze.
@@ -100,6 +103,25 @@ pub const BEACH: Palette = Palette {
     top_light: Color::new(0.66, 0.86, 0.42, 1.0),
 };
 
+/// Dark volcanic rock, lit from below by lava: the "sky" is cave darkness turning red
+/// toward the bottom, and walkable tops glow like heated stone.
+pub const LAVA_CAVES: Palette = Palette {
+    sky_top: Color::new(0.05, 0.03, 0.04, 1.0),
+    sky_mid: Color::new(0.13, 0.05, 0.05, 1.0),
+    sky_horizon: Color::new(0.45, 0.13, 0.06, 1.0),
+    sky_light: Color::new(1.0, 0.55, 0.15, 1.0),
+    far: Color::new(0.20, 0.08, 0.07, 1.0),
+    mid: Color::new(0.12, 0.06, 0.06, 1.0),
+    near: Color::new(0.07, 0.04, 0.04, 1.0),
+    tile: Color::new(0.24, 0.20, 0.22, 1.0),
+    tile_deep: Color::new(0.16, 0.13, 0.15, 1.0),
+    tile_speck: Color::new(0.31, 0.25, 0.26, 1.0),
+    tile_light_edge: Color::new(0.40, 0.28, 0.25, 1.0),
+    tile_shadow: Color::new(0.09, 0.07, 0.08, 1.0),
+    top: Color::new(0.60, 0.25, 0.10, 1.0),
+    top_light: Color::new(1.0, 0.60, 0.22, 1.0),
+};
+
 /// Beach only: the sea (near the horizon, and close up), wave glints, and clouds.
 pub const BEACH_SEA_FAR: Color = Color::new(0.55, 0.80, 0.88, 1.0);
 pub const BEACH_SEA_NEAR: Color = Color::new(0.20, 0.55, 0.75, 1.0);
@@ -117,7 +139,9 @@ mod tests {
         assert_eq!(Scene::for_level(9), Scene::DuskRuins);
         assert_eq!(Scene::for_level(10), Scene::Beach);
         assert_eq!(Scene::for_level(19), Scene::Beach);
-        assert_eq!(Scene::for_level(20), Scene::DuskRuins, "cycles after the last scene");
+        assert_eq!(Scene::for_level(20), Scene::LavaCaves);
+        assert_eq!(Scene::for_level(29), Scene::LavaCaves);
+        assert_eq!(Scene::for_level(30), Scene::DuskRuins, "cycles after the last scene");
     }
 
     #[test]
@@ -132,7 +156,9 @@ mod tests {
                 assert_eq!(c.a, 1.0, "{scene:?} has a translucent color");
             }
         }
-        for c in [DUSK_STAR, BEACH_SEA_FAR, BEACH_SEA_NEAR, BEACH_WAVE, BEACH_CLOUD, BEACH_CLOUD_SHADE] {
+        use crate::tuning::{COLOR_LAVA, COLOR_LAVA_BRIGHT, COLOR_LAVA_DEEP, COLOR_LAVA_GLOW};
+        let extras = [DUSK_STAR, BEACH_SEA_FAR, BEACH_SEA_NEAR, BEACH_WAVE, BEACH_CLOUD, BEACH_CLOUD_SHADE];
+        for c in extras.into_iter().chain([COLOR_LAVA, COLOR_LAVA_BRIGHT, COLOR_LAVA_DEEP, COLOR_LAVA_GLOW]) {
             assert_eq!(c.a, 1.0);
         }
     }

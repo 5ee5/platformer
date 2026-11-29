@@ -6,7 +6,7 @@
 
 use macroquad::math::{vec2, Vec2};
 
-use crate::tuning::{SPIKE_HITBOX_HEIGHT, SPIKE_HITBOX_INSET, TILE_SIZE};
+use crate::tuning::{LAVA_SURFACE_DROP, SPIKE_HITBOX_HEIGHT, SPIKE_HITBOX_INSET, TILE_SIZE};
 
 /// Tolerance in pixels for edge tests. It absorbs float rounding, so a box resting
 /// exactly on a tile edge isn't treated as overlapping the next row or column over.
@@ -19,6 +19,15 @@ pub enum Tile {
     Solid,
     /// Not solid (you can walk into them) but deadly to touch.
     Spikes,
+    /// Not solid, deadly to touch. Fills pits and lakes.
+    Lava,
+}
+
+impl Tile {
+    /// Kills the player on touch.
+    pub fn is_hazard(self) -> bool {
+        matches!(self, Tile::Spikes | Tile::Lava)
+    }
 }
 
 pub struct Tilemap {
@@ -33,8 +42,9 @@ impl Tilemap {
         Tilemap { width, height, tiles: vec![Tile::Empty; width * height] }
     }
 
-    /// Build a map from rows of text: '#' is solid, '^' is spikes, anything else is
-    /// empty. All rows must be the same length. Used by tests; real levels come from LDtk.
+    /// Build a map from rows of text: '#' is solid, '^' is spikes, '~' is lava, anything
+    /// else is empty. All rows must be the same length. Used by tests; real levels come
+    /// from LDtk.
     #[cfg(test)]
     pub fn from_ascii(rows: &[&str]) -> Self {
         let width = rows.first().map_or(0, |r| r.chars().count());
@@ -45,6 +55,7 @@ impl Tilemap {
                 let tile = match c {
                     '#' => Tile::Solid,
                     '^' => Tile::Spikes,
+                    '~' => Tile::Lava,
                     _ => Tile::Empty,
                 };
                 map.set(x, y, tile);
@@ -92,17 +103,32 @@ impl Tilemap {
         (vec2(x, y), size)
     }
 
-    /// Does a box touch the deadly part of any spike tile?
-    pub fn touches_spikes(&self, pos: Vec2, size: Vec2) -> bool {
+    /// The deadly part of a lava tile as (top-left, size). The top few pixels of a pool's
+    /// surface are its glow, not the lava itself, so skimming the surface is forgiven.
+    /// Lava under more lava is deadly all the way up.
+    pub fn lava_hitbox(&self, tx: i32, ty: i32) -> (Vec2, Vec2) {
+        let drop = if self.tile(tx, ty - 1) == Tile::Lava { 0.0 } else { LAVA_SURFACE_DROP };
+        let pos = vec2(tx as f32 * TILE_SIZE, ty as f32 * TILE_SIZE + drop);
+        (pos, vec2(TILE_SIZE, TILE_SIZE - drop))
+    }
+
+    /// The deadly part of a hazard tile (spikes or lava), if it is one.
+    pub fn hazard_hitbox(&self, tx: i32, ty: i32) -> Option<(Vec2, Vec2)> {
+        match self.tile(tx, ty) {
+            Tile::Spikes => Some(self.spike_hitbox(tx, ty)),
+            Tile::Lava => Some(self.lava_hitbox(tx, ty)),
+            Tile::Empty | Tile::Solid => None,
+        }
+    }
+
+    /// Does a box touch the deadly part of any hazard tile?
+    pub fn touches_hazard(&self, pos: Vec2, size: Vec2) -> bool {
         let (left, right) = tile_span(pos.x, pos.x + size.x);
         let (top, bottom) = tile_span(pos.y, pos.y + size.y);
         (top..=bottom).any(|ty| {
             (left..=right).any(|tx| {
-                if self.tile(tx, ty) != Tile::Spikes {
-                    return false;
-                }
-                let (spike_pos, spike_size) = self.spike_hitbox(tx, ty);
-                boxes_overlap(pos, size, spike_pos, spike_size)
+                self.hazard_hitbox(tx, ty)
+                    .is_some_and(|(hazard_pos, hazard_size)| boxes_overlap(pos, size, hazard_pos, hazard_size))
             })
         })
     }
@@ -427,12 +453,27 @@ mod tests {
         let map = Tilemap::from_ascii(&["....", "..^.", "####"]);
         let floor_y = 2.0 * T - SIZE.y;
         // Standing in the spike tile: deadly.
-        assert!(map.touches_spikes(vec2(2.0 * T, floor_y), SIZE));
+        assert!(map.touches_hazard(vec2(2.0 * T, floor_y), SIZE));
         // Hovering just above the hitbox (inside the tile's top part): forgiven.
         let above_hitbox = 2.0 * T - SPIKE_HITBOX_HEIGHT - SIZE.y;
-        assert!(!map.touches_spikes(vec2(2.0 * T, above_hitbox), SIZE));
+        assert!(!map.touches_hazard(vec2(2.0 * T, above_hitbox), SIZE));
         // Standing right beside the spikes: fine.
-        assert!(!map.touches_spikes(vec2(T + SPIKE_HITBOX_INSET - SIZE.x, floor_y), SIZE));
+        assert!(!map.touches_hazard(vec2(T + SPIKE_HITBOX_INSET - SIZE.x, floor_y), SIZE));
+    }
+
+    #[test]
+    fn lava_is_not_solid_and_its_surface_glow_is_forgiven() {
+        // A lava pit two tiles deep in the floor.
+        let map = Tilemap::from_ascii(&["......", "......", "##~~##", "##~~##"]);
+        let (pos, c) = move_and_collide(&map, vec2(2.0 * T, 0.0), SIZE, vec2(0.0, 100.0));
+        assert!(!c.bottom && pos.y > 2.0 * T, "falls into the lava");
+        // Feet just inside the glow at the surface: fine. Any deeper: deadly.
+        let skimming = 2.0 * T + LAVA_SURFACE_DROP - SIZE.y;
+        assert!(!map.touches_hazard(vec2(2.0 * T, skimming), SIZE));
+        assert!(map.touches_hazard(vec2(2.0 * T, skimming + 1.0), SIZE));
+        // The lower lava tile is deadly right up to its top edge.
+        let (lower, _) = map.lava_hitbox(2, 3);
+        assert_eq!(lower.y, 3.0 * T);
     }
 
     #[test]

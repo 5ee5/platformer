@@ -3,8 +3,8 @@
 //! We only deserialize the handful of fields we use and ignore the rest, so this
 //! keeps working across LDtk versions as long as these fields exist. Every level in
 //! the project is loaded, in the order of LDtk's level list. Each level needs:
-//! - an IntGrid layer named `Collision`: value 1 = solid, 2 = spikes, 0 = empty
-//!   (any other value counts as solid)
+//! - an IntGrid layer named `Collision`: value 1 = solid, 2 = spikes, 3 = lava,
+//!   0 = empty (any other value counts as solid)
 //! - one `PlayerStart` and one `Exit` entity, on any layer
 //! - optionally `Enemy`, `Coin`, `Checkpoint` and `MovingPlatform` entities. A
 //!   MovingPlatform has a Point field named `end`: the grid cell its top-left corner
@@ -171,6 +171,7 @@ fn parse_level(level: &LdtkLevel) -> Result<Level, String> {
         let tile = match value {
             0 => Tile::Empty,
             2 => Tile::Spikes,
+            3 => Tile::Lava,
             _ => Tile::Solid,
         };
         map.set(i % collision.width, i / collision.width, tile);
@@ -306,10 +307,12 @@ mod tests {
 
     #[test]
     fn intgrid_values_map_to_tiles() {
-        let level = single_level(&player_and_exit(), "0,1,2,7").unwrap();
+        let json = project(&format!("{},{}", entity_layer(&player_and_exit()), collision_layer("0,1,2,3,7,0", 3, 2)));
+        let level = parse_ldtk(&json).unwrap().remove(0);
         assert_eq!(level.map.tile(0, 0), Tile::Empty);
         assert_eq!(level.map.tile(1, 0), Tile::Solid);
-        assert_eq!(level.map.tile(0, 1), Tile::Spikes);
+        assert_eq!(level.map.tile(2, 0), Tile::Spikes);
+        assert_eq!(level.map.tile(0, 1), Tile::Lava);
         assert_eq!(level.map.tile(1, 1), Tile::Solid, "unknown values are solid");
     }
 
