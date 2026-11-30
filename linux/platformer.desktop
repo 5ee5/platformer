@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Platformer
+GenericName=Platform game
+Comment=A small 2D platformer
+# install.sh replaces Exec with the full path to the installed game, and Path
+# with the folder holding its levels.
+Exec=platformer
+Path=.
+Icon=platformer
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=jump;coins;levels;
+StartupWMClass=platformer

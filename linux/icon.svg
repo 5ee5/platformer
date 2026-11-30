@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Platformer's dusk sky, a grass-topped tile ledge, a coin and the player mid-jump,
+       in the game's own colors (src/theme.rs, src/tuning.rs). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12122e"/>
+      <stop offset="0.55" stop-color="#38265c"/>
+      <stop offset="1" stop-color="#a85c75"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="2" y="2" width="60" height="60" rx="12"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="url(#sky)"/>
+    <circle cx="12" cy="12" r="1" fill="#ebe0ff"/>
+    <circle cx="50" cy="9" r="1" fill="#ebe0ff"/>
+    <circle cx="40" cy="18" r="0.8" fill="#ebe0ff"/>
+    <!-- far hills -->
+    <path d="M0 46 L14 36 L26 44 L40 32 L64 44 V64 H0 Z" fill="#543870"/>
+    <!-- ground -->
+    <rect x="0" y="48" width="64" height="16" fill="#3d4a6b"/>
+    <rect x="0" y="56" width="64" height="8" fill="#2e3854"/>
+    <rect x="0" y="46" width="64" height="4" fill="#5ead8a"/>
+    <rect x="0" y="46" width="64" height="1.5" fill="#9ce0b0"/>
+    <!-- coin -->
+    <circle cx="46" cy="25" r="4.5" fill="#ffd54a"/>
+    <rect x="45" y="22" width="2" height="6" rx="1" fill="#d99a2b"/>
+    <!-- player, jumping -->
+    <rect x="17" y="21" width="16" height="18" rx="2" fill="#ffc245"/>
+    <rect x="17" y="34" width="16" height="5" rx="1" fill="#d98a2b"/>
+    <rect x="25" y="26" width="3" height="4" fill="#12122e"/>
+    <rect x="29" y="26" width="3" height="4" fill="#12122e"/>
+  </g>
+</svg>

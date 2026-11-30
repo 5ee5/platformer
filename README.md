@@ -8,6 +8,12 @@ A small 2D platformer in Rust + [macroquad](https://macroquad.rs). Placeholder a
 
 Run tests with `cargo test`.
 
+To put Platformer in your Linux program list, run `./linux/install.sh`. It builds the
+game into `~/.local/bin/platformer`, copies the levels to `~/.local/share/platformer/assets`
+and adds an icon and a menu entry for your user, no root needed. The menu entry starts
+the game in that folder so it finds its levels. Run it again after pulling or editing
+levels to update, or with `--uninstall` to remove it. Your save stays either way.
+
 ## Controls
 
 | Key                   | Action                                  |
